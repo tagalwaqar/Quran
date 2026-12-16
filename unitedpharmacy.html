@@ -1335,7 +1335,29 @@
 #opexView .filter-row .fsel{min-width:100%}}
 
 
-</style></head>
+</style>
+<style id="admin-modal-contrast-fix">
+/* High-contrast administration login and editor */
+#targetAdminModal{background:rgba(2,8,23,.88)!important;backdrop-filter:blur(5px)}
+#targetAdminModal .tam-card{background:#f8fafc!important;color:#172033!important;border:1px solid #cbd5e1!important;box-shadow:0 24px 80px rgba(0,0,0,.48)!important}
+#targetAdminModal .tam-card h3{color:#0f172a!important;font-size:20px;font-weight:800}
+#targetAdminModal #tamLogin p{color:#475569!important;opacity:1!important;line-height:1.8;font-size:14px!important}
+#targetAdminModal label{display:block;color:#1e293b!important;font-size:14px!important;font-weight:800!important;margin:8px 0 3px}
+#targetAdminModal input{background:#fff!important;color:#0f172a!important;border:1.5px solid #94a3b8!important;border-radius:10px!important;font-size:15px!important;min-height:44px;padding:11px 13px!important;outline:none}
+#targetAdminModal input::placeholder{color:#64748b!important;opacity:1}
+#targetAdminModal input:focus{border-color:#0f9f91!important;box-shadow:0 0 0 3px rgba(15,159,145,.18)!important}
+#targetAdminModal button[aria-label="إغلاق"]{color:#334155!important;border-radius:8px;padding:2px 9px!important}
+#targetAdminModal button[aria-label="إغلاق"]:hover{background:#e2e8f0!important;color:#0f172a!important}
+#targetAdminModal .tam-actions button{min-height:42px;font-size:14px!important;font-weight:800!important;padding:10px 18px!important;border-radius:9px!important}
+#targetAdminModal .tam-actions button.btn-primary{background:#087f73!important;color:#fff!important;border:1px solid #06685f!important}
+#targetAdminModal .tam-actions button:not(.btn-primary){background:#e2e8f0!important;color:#172033!important;border:1px solid #94a3b8!important}
+#targetAdminModal #tamEditor>div:first-child{background:#dcfce7!important;color:#166534!important;border:1px solid #86efac!important;border-radius:8px;padding:9px 11px!important;font-weight:800}
+#targetAdminModal #tamMessage{font-size:14px!important;font-weight:800!important;line-height:1.7;padding:5px 0}
+#targetAdminModal #tamMessage[style*="248, 113, 113"],#targetAdminModal #tamMessage[style*="#f87171"]{color:#b91c1c!important}
+#targetAdminModal #tamMessage[style*="16, 185, 129"],#targetAdminModal #tamMessage[style*="#10b981"]{color:#047857!important}
+@media(max-width:520px){#targetAdminModal{padding:10px!important}#targetAdminModal .tam-card{padding:17px!important;max-height:94vh!important}#targetAdminModal .tam-card h3{font-size:17px}}
+</style>
+</head>
 <body class="theme-dark">
 <div class="bg-layer"></div>
 <!-- DRAG & DROP OVERLAY -->
@@ -4786,6 +4808,24 @@ function extractHourFromValue(val) {
     return null;
 }
 
+var upCodeCache=new Map(),upNames=null;
+function upItem(r){
+  var keys=Object.keys(r),sig=keys.join('|'),col=upCodeCache.get(sig);
+  var clean=v=>cleanMaterialKey(String(v==null?'':v).replace(/[\u200e\u200f,'\s]/g,'')).replace(/^0+/,'');
+  if(col===undefined){
+    var named=keys.filter(k=>/material|item[\s_]*(code|no|num|id)|sap|sku|product[\s_]*(code|id|no)|كود|رقم[\s_]*(الصنف|المادة)/i.test(k));
+    col=named.find(k=>itemMasterMap.has(clean(r[k])))||null;
+    if(col)upCodeCache.set(sig,col);else col=named[0];
+  }
+  var it=col?itemMasterMap.get(clean(r[col])):null;
+  if(!it)for(var k of keys){if(/material|item|sap|sku|code|كود|صنف/i.test(k)){it=itemMasterMap.get(clean(r[k]));if(it){upCodeCache.set(sig,k);break}}}
+  if(!it){
+    var nm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]/g,'');
+    if(!upNames){upNames=new Map();itemMasterMap.forEach(v=>{if(v.name)upNames.set(nm(v.name),v)})}
+    for(var k2 of keys){if(/^(name|item[\s_]*(name|desc.*)|material[\s_]*(name|desc.*)|product[\s_]*name|description|اسم الصنف)$/i.test(k2.trim())){it=upNames.get(nm(r[k2]));if(it)break}}
+  }
+  return it||null;
+}
 function normalizeRow(r) {
     if (r._norm) return r._norm;
 
@@ -4962,8 +5002,8 @@ function normalizeRow(r) {
         isInsurance: isInsurance,
         isNearCare: isNearCare,
         salesType: salesType,
-        div: (g('DIVISION') || g('ZONE') || 'General').toString().trim(),
-        cat: (g('CATEGORY') || g('FORMAT') || 'General Care').toString().trim(),
+        div: (upItem(r)?.division || g('DIVISION') || 'Unclassified').toString().trim(),
+        cat: (upItem(r)?.category || g('CATEGORY') || 'Unclassified').toString().trim(),
         prodName: (g('Name') || g('SAP_ITEM_CODE') || 'Product').toString().trim(),
         matNum: (g('MaterialNumber') || g('SAP_ITEM_CODE') || '').toString().trim(),
         hour: parsedHour,
@@ -5388,6 +5428,7 @@ function setFilter(type, btn) {
     document.querySelectorAll('#filterBar .filter-btn[data-filter]').forEach(b => b.classList.remove('active'));
     if (btn && btn.classList) btn.classList.add('active');
     selectedYearMonths.clear();
+    document.querySelectorAll('#monthBtns .filter-btn').forEach(b => b.classList.remove('active'));
 
     const QUARTERS_MONTHS = { Q1:[1,2,3], Q2:[4,5,6], Q3:[7,8,9], Q4:[10,11,12] };
     const HALVES_MONTHS = { H1:[1,2,3,4,5,6], H2:[7,8,9,10,11,12] };
@@ -5486,7 +5527,7 @@ function getFilteredData() {
             if (dt && dt.dayStr === selectedSalesDay) dayRows.push(r);
         }
         activeRows = dayRows;
-        return processRowsToSummary(activeRows);
+        return Object.assign(processRowsToSummary(activeRows),{upRows:activeRows});
     }
 
     const filterYear = (selectedYear !== 'All');
@@ -5507,7 +5548,7 @@ function getFilteredData() {
         activeRows = filteredList;
     }
 
-    return processRowsToSummary(activeRows);
+    return Object.assign(processRowsToSummary(activeRows),{upRows:activeRows});
 }
 
 function fmtSAR(n) {
@@ -5617,7 +5658,7 @@ function renderCategoryDivisionAnalysis() {
             r['Material Number'] ?? r['Material No'] ?? r['Material No.'] ??
             r.Material ?? r.material ?? r.SAP_ITEM_CODE ?? nr.matNum;
         const key = cleanMaterialKey(rawMaterial);
-        const item = itemMasterMap.get(key);
+        const item = upItem(r);
         if (!item) { unmatchedRows++; unmatchedSales += nr.net || 0; }
         const category = item ? item.category : 'Unclassified';
         const division = item ? item.division : 'Unclassified';
@@ -8408,11 +8449,30 @@ body,.topbar,.main-content,.content-wrapper,button,input,select,textarea{font-fa
    if(typeof renderOverviewChannelTargets==='function')renderOverviewChannelTargets(d);
    if(typeof renderOpexDashboard==='function'&&$('opexView')?.style.display!=='none')renderOpexDashboard();
  }
- async function loadMonth(key){
+ async function loadMonth(key, aggregatePeriod=false){
    if(!client)return;
-   const {data,error}=await client.from('monthly_targets').select('*').eq('month_key',key).maybeSingle();
+   let keys=[key];
+   if(aggregatePeriod){
+     try{
+       const d=typeof getFilteredData==='function'?getFilteredData():null;
+       const trend=(d&&d.monthlyTrend)||[];
+       const periodKeys=[...new Set(trend.map(x=>x.yearMonth).filter(Boolean))].sort();
+       if(periodKeys.length) keys=periodKeys;
+     }catch(e){console.warn('Could not determine target months',e);}
+   }
+   let query=client.from('monthly_targets').select('*');
+   if(keys.length===1) query=query.eq('month_key',keys[0]);
+   else query=query.in('month_key',keys);
+   const {data,error}=await query;
    if(error){console.warn('Target load:',error.message);return;}
-   cloudTargets=data?{branch:Number(data.branch_target)||0,cash:Number(data.cash_target)||0,wasfaty:Number(data.wasfaty_target)||0,insurance:Number(data.insurance_target)||0}:{branch:0,cash:0,wasfaty:0,insurance:0};
+   const records=data||[];
+   cloudTargets=records.reduce((a,row)=>({
+     branch:a.branch+(Number(row.branch_target)||0),
+     cash:a.cash+(Number(row.cash_target)||0),
+     wasfaty:a.wasfaty+(Number(row.wasfaty_target)||0),
+     insurance:a.insurance+(Number(row.insurance_target)||0)
+   }),{branch:0,cash:0,wasfaty:0,insurance:0});
+   cloudTargets.periodKeys=keys;
    syncUI();
  }
  window.targetAdminOpen=function(){ $('targetAdminModal').classList.add('show'); $('tamMonth').value=monthKey(); if(session){$('tamLogin').style.display='none';$('tamEditor').style.display='block';fillEditor();}else{$('tamLogin').style.display='block';$('tamEditor').style.display='none';}msg('');};
@@ -8439,13 +8499,353 @@ body,.topbar,.main-content,.content-wrapper,button,input,select,textarea{font-fa
  if(window.supabase?.createClient){client=window.supabase.createClient(SB_URL,SB_KEY);client.auth.onAuthStateChange((_event,s)=>{session=s;});}
  else {msg('خدمة تسجيل الدخول لم تُحمّل.');}
  // Public monthly targets are read-only; only the authorized account can write through RLS.
- window.addEventListener('DOMContentLoaded',()=>{const m=$('tamMonth');if(m)m.addEventListener('change',()=>loadMonth(m.value).then(fillEditor));loadMonth(monthKey());});
+ window.addEventListener('DOMContentLoaded',()=>{const m=$('tamMonth');if(m)m.addEventListener('change',()=>loadMonth(m.value,false).then(fillEditor));loadMonth(monthKey(),true);});
  // Re-load target for the data month whenever a new sales dataset is loaded.
- const oldSet=window.setSalesDayFilter; if(oldSet)window.setSalesDayFilter=function(){const r=oldSet.apply(this,arguments);loadMonth(monthKey());return r;};
- const oldClear=window.clearSalesDayFilter; if(oldClear)window.clearSalesDayFilter=function(){const r=oldClear.apply(this,arguments);loadMonth(monthKey());return r;};
+ const oldSet=window.setSalesDayFilter; if(oldSet)window.setSalesDayFilter=function(){const r=oldSet.apply(this,arguments);loadMonth(monthKey(),true);return r;};
+ ['setYearFilter','setFilter','toggleMonthYear','clearSalesDayFilter'].forEach(name=>{const original=window[name];if(typeof original==='function')window[name]=function(){const r=original.apply(this,arguments);loadMonth(monthKey(),true);return r;};});
+ const oldClear=window.clearSalesDayFilter; if(oldClear)window.clearSalesDayFilter=function(){const r=oldClear.apply(this,arguments);loadMonth(monthKey(),true);return r;};
  // Ensure old local-only editing functions cannot change shared target values.
  window.updateBranchTarget=function(){msg('تعديل التارجت متاح من زر الإدارة فقط.',true);syncUI();};
  window.updateOverviewChannelTarget=function(){msg('تعديل التارجت متاح من زر الإدارة فقط.',true);syncUI();};
+})();
+</script>
+
+<style>#scoreSec{margin:0 0 20px}#scoreSec p,#scoreTeam{font-size:12px;color:var(--text-gray);margin:8px 0}#scoreW{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;align-items:center}#scoreW input{width:58px;padding:5px;background:var(--bg-main);color:var(--text-white);border:1px solid var(--border);border-radius:6px}#scoreT{width:100%;border-collapse:collapse;font-size:12px}#scoreT th,#scoreT td{padding:9px;border-bottom:1px solid var(--border);text-align:start;white-space:nowrap}#scoreT td.act{white-space:normal;min-width:220px}</style>
+<script>
+(function(){
+var grid=document.getElementById('pharmGrid'),before=document.getElementById('categoryDivisionSection');if(!grid||!before)return;
+var esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+var load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+var M=[['sales','المبيعات',25],['apt','متوسط الفاتورة APT',20],['bsu','قطع/فاتورة BSU',15],['rsp','متوسط سعر القطعة RSP',10],['inv','عدد الفواتير',0],['qty','عدد القطع',0],['ret','نسبة المرتجعات (الأقل أفضل)',5],['nc','نسبة NearCare',10],['cat','حصة كاتيجوري مختارة',10],['div','حصة ديفيجن مختار',5],['m1','خدمة العملاء',0],['m2','الالتزام بالمواعيد',0],['m3','الالتزام بالإجراءات',0]].map(a=>({k:a[0],n:a[1],w:a[2],t:''}));
+var cfg=load('up_score_v2',{}),rates=load('up_rates',{});
+M.forEach(m=>{var c=(cfg.m||{})[m.k];if(c){m.w=c.w;m.t=c.t;if(c.n&&m.k[0]==='m')m.n=c.n}});
+var uniq=f=>[...new Set([...itemMasterMap.values()].map(v=>v[f]))].sort();
+var pick={cat:cfg.cat||'Neutraceuticals',div:cfg.div||'Pharma - OTC'};
+var sel=(f,key)=>'<select data-pick="'+key+'">'+uniq(f).map(v=>'<option'+(v===pick[key]?' selected':'')+'>'+esc(v)+'</option>').join('')+'</select>';
+var box=document.createElement('section');box.id='scoreSec';box.className='chart-card';
+box.innerHTML='<div class="section-title"><h3>تقييم الصيادلة وخطة التطوير</h3></div><p>100 = تحقيق التارجت، أو متوسط الفريق لو التارجت فاضي. وزن 0 يلغي المعيار.</p><details><summary>المعايير والأوزان والتارجت</summary><table class="st"><tr><th>المعيار</th><th>الوزن</th><th>التارجت</th></tr>'+M.map(m=>'<tr><td>'+(m.k[0]==='m'?'<input data-f="n" data-k="'+m.k+'" value="'+esc(m.n)+'">':m.n)+(m.k==='cat'?' '+sel('category','cat'):m.k==='div'?' '+sel('division','div'):'')+'</td><td><input type="number" min="0" data-f="w" data-k="'+m.k+'" value="'+m.w+'"></td><td>'+(m.k[0]==='m'?'4 من 5':'<input type="number" min="0" step="any" data-f="t" data-k="'+m.k+'" value="'+esc(m.t)+'">')+'</td></tr>').join('')+'</table><p>النسب (المرتجعات وNearCare والحصص) تكتب كنسبة مئوية.</p></details><details><summary>تقييم المدير (من 1 إلى 5) للفترة المختارة</summary><div id="scoreRate" style="overflow-x:auto"></div></details><button type="button" class="btn btn-secondary" id="scoreCsv">تصدير CSV</button><div id="scoreTeam"></div><div style="overflow-x:auto"><table class="st" id="scoreT"></table></div>';
+before.parentNode.insertBefore(box,before);
+var out=[],use=[];
+var period=()=>[selectedSalesDay||'',selectedYear,[...selectedYearMonths].sort().join(',')].join('/');
+var fmt=(m,v)=>v==null?'—':['ret','nc','cat','div'].includes(m.k)?v.toFixed(1)+'%':m.k[0]==='m'?v+'/5':(Math.round(v*100)/100).toLocaleString('en-US');
+function draw(){
+ var d;try{d=getFilteredData()}catch(e){return}
+ var P=(d&&d.pharmacists)||[],T=box.querySelector('#scoreT'),team=box.querySelector('#scoreTeam'),R=box.querySelector('#scoreRate');out=[];
+ if(!P.length){T.innerHTML=R.innerHTML='';team.textContent='حمّل تقرير المبيعات لعرض التقييم.';return}
+ var S={};(d.upRows||[]).forEach(r=>{var x=normalizeRow(r),s=S[x.salesName]||(S[x.salesName]={g:0,r:0,c:0,d:0});if(x.isReturn||x.net<0){s.r+=Math.abs(x.net);return}s.g+=x.net;if(x.cat===pick.cat)s.c+=x.net;if(x.div===pick.div)s.d+=x.net});
+ var mine=rates[period()]||{};
+ var rows=P.map(p=>{var s=S[p.SalesName]||{g:0,r:0,c:0,d:0},g=s.g||0,name=p.SalesName;try{name=getPharmProfile(name).ar||name}catch(e){}
+  var v={sales:p.TotalNetSales,apt:p.APT,bsu:p.BSU,rsp:p.RSP,inv:p.TotalInvoices,qty:p.TotalQuantity,ret:g?s.r/g*100:null,nc:p.TotalInvoices?p.NearCareInvoices/p.TotalInvoices*100:null,cat:g?s.c/g*100:null,div:g?s.d/g*100:null};
+  ['m1','m2','m3'].forEach(k=>v[k]=(mine[p.SalesName]||{})[k]||null);return{id:p.SalesName,name:name,v:v}});
+ R.innerHTML='<table class="st"><tr><th>الصيدلي</th>'+M.slice(-3).map(m=>'<th>'+esc(m.n)+'</th>').join('')+'</tr>'+rows.map(r=>'<tr><td>'+esc(r.name)+'</td>'+['m1','m2','m3'].map(k=>'<td><select data-p="'+esc(r.id)+'" data-r="'+k+'"><option value="">—</option>'+[1,2,3,4,5].map(i=>'<option'+(r.v[k]==i?' selected':'')+'>'+i+'</option>').join('')+'</select></td>').join('')+'</tr>').join('')+'</table>';
+ var base={};M.forEach(m=>{var vs=rows.map(r=>r.v[m.k]).filter(x=>x!=null);base[m.k]=m.k[0]==='m'?4:m.t!==''?+m.t:vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:0});
+ use=M.filter(m=>m.w>0&&rows.some(r=>r.v[m.k]!=null)&&(base[m.k]>0||m.k==='ret'));
+ out=rows.map(r=>{var ix=use.filter(m=>r.v[m.k]!=null).map(m=>{var v=r.v[m.k],b=base[m.k],i=m.k==='ret'?(v<=b?(b?Math.min(150,v?b/v*100:150):100):b/v*100):v/b*100;return{m:m,i:Math.max(0,Math.min(150,i))}});
+  var tw=ix.reduce((a,x)=>a+x.m.w,0),score=tw?Math.round(ix.reduce((a,x)=>a+x.i*x.m.w,0)/tw):0,s=ix.slice().sort((a,b)=>a.i-b.i),low=s[0],top=s[s.length-1];
+  return Object.assign(r,{score:score,low:low&&low.i<90?low.m.n:'—',top:top&&top.i>=100?top.m.n:'—',level:score>=110?'متميز':score>=90?'جيد':score>=75?'يحتاج متابعة':'يحتاج خطة تطوير',color:score>=110?'var(--green)':score>=90?'var(--accent-light)':score>=75?'var(--amber)':'var(--red)'})}).sort((a,b)=>b.score-a.score);
+ var c={};out.forEach(r=>{if(r.low!=='—')c[r.low]=(c[r.low]||0)+1});var w=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];
+ team.innerHTML=w?'<p><b>أولوية الفريق:</b> '+esc(w[0])+' (أضعف معيار عند '+w[1]+' من '+out.length+').</p>':'';
+ T.innerHTML='<tr><th>#</th><th>الصيدلي</th><th>التقييم</th><th>المستوى</th>'+use.map(m=>'<th>'+esc(m.n)+'</th>').join('')+'<th>نقطة القوة</th><th>يحتاج تحسين</th></tr>'+out.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(r.name)+'</td><td style="color:'+r.color+';font-weight:800">'+r.score+'</td><td>'+r.level+'</td>'+use.map(m=>'<td>'+fmt(m,r.v[m.k])+'</td>').join('')+'<td>'+esc(r.top)+'</td><td>'+esc(r.low)+'</td></tr>').join('');
+}
+box.addEventListener('change',e=>{var t=e.target,a=t.dataset;
+ if(a.r){var P=rates[period()]||(rates[period()]={});(P[a.p]||(P[a.p]={}))[a.r]=+t.value||0;save('up_rates',rates)}
+ else{if(a.pick)pick[a.pick]=t.value;if(a.k){var m=M.find(x=>x.k===a.k);m[a.f]=a.f==='w'?Math.max(0,+t.value||0):t.value}
+  save('up_score_v2',{cat:pick.cat,div:pick.div,m:Object.fromEntries(M.map(m=>[m.k,{w:m.w,t:m.t,n:m.n}]))})}
+ draw()});
+box.querySelector('#scoreCsv').onclick=()=>{if(!out.length)return;
+ var q=v=>{v=String(v);if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};
+ var rows=[['الصيدلي','التقييم','المستوى'].concat(use.map(m=>m.n),['نقطة القوة','يحتاج تحسين'])].concat(out.map(r=>[r.name,r.score,r.level].concat(use.map(m=>fmt(m,r.v[m.k])),[r.top,r.low])));
+ var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'}));a.download='pharmacist_scorecard.csv';a.click()};
+new MutationObserver(draw).observe(grid,{childList:true});draw();
+})();
+</script>
+<style>.drop{margin:0 0 16px;border:1px solid var(--border);border-radius:12px;background:var(--bg-card);padding:0 14px}.drop>summary{cursor:pointer;padding:14px 0;margin:0;display:list-item}.drop>summary h3{display:inline;font-size:14px}.drop[open]{padding-bottom:14px}.drop #scoreSec{border:0;box-shadow:none;padding:0;margin:0}.drop li{margin:0 18px 8px;font-size:13px;line-height:1.8}#mixCharts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px;margin:12px 0}.bar{display:grid;grid-template-columns:minmax(90px,1fr) 2fr auto;gap:8px;align-items:center;margin-top:9px;font-size:11px}.bar i{height:10px;background:var(--bg-main);border-radius:9px;overflow:hidden}.bar b{display:block;height:100%;background:var(--accent)}.bar em{font-style:normal;color:var(--text-gray)}</style>
+<script>
+(function(){
+var sec=document.getElementById('categoryDivisionSection'),sc=document.getElementById('scoreSec');if(!sec)return;
+var esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+var n=v=>Math.round(v).toLocaleString('en-US');
+function drop(title){var d=document.createElement('details');d.className='drop';d.innerHTML='<summary class="section-title"><h3>'+title+'</h3></summary>';return d}
+var charts=document.createElement('div');charts.id='mixCharts';
+var sum=document.getElementById('categoryDivisionSummary');sum.after(charts);
+var tables=drop('الجداول التفصيلية');tables.querySelector('summary').className='';
+var moved=new Set();['categorySalesTable','divisionSalesTable','categoryDivisionTable'].forEach(id=>{var e=document.getElementById(id);if(!e)return;e=e.closest('table').parentNode;if(id!=='categoryDivisionTable')e=e.parentNode;else if(e.previousElementSibling&&!moved.has(e.previousElementSibling))moved.add(e.previousElementSibling);moved.add(e)});
+moved.forEach(e=>tables.appendChild(e));sec.appendChild(tables);
+var rep=drop('التقرير التلقائي للمبيعات'),body=document.createElement('div');rep.appendChild(body);sec.after(rep);
+if(sc){var w=drop('تقييم الصيادلة وخطة التطوير');sc.querySelector('.section-title').remove();sc.before(w);w.appendChild(sc)}
+function group(L,k){var o={};L.forEach(x=>o[x[k]]=(o[x[k]]||0)+x.v);return Object.entries(o).sort((a,b)=>b[1]-a[1])}
+function bars(title,g){var t=g.reduce((a,x)=>a+Math.max(0,x[1]),0),m=Math.max(1,...g.map(x=>x[1]));return '<div class="chart-card"><h3>'+title+'</h3>'+g.map(x=>'<div class="bar"><span>'+esc(x[0])+'</span><i><b style="width:'+Math.max(0,x[1]/m*100)+'%"></b></i><em>'+n(x[1])+' · '+(t?Math.max(0,x[1]/t*100).toFixed(1):0)+'%</em></div>').join('')+'</div>'}
+var timer;
+function draw(){
+ var d;try{d=getFilteredData()}catch(e){return}
+ var L=((d&&d.upRows)||[]).map(r=>{var x=r._norm||normalizeRow(r),it=upItem(r);return{v:x.net||0,c:it?it.category:'Unclassified',d:it?it.division:'Unclassified',m:x.dateObj&&x.dateObj.yearMonth,day:x.dateObj&&x.dateObj.dayStr,p:x.salesName,known:!!it}});
+ var cs=document.getElementById('categoryAnalysisFilter').value,ds=document.getElementById('divisionAnalysisFilter').value;
+ var F=L.filter(x=>(cs==='All'||x.c===cs)&&(ds==='All'||x.d===ds));
+ charts.innerHTML=F.length?bars('المبيعات حسب الديفيجن',group(F,'d'))+bars('المبيعات حسب الكاتيجوري',group(F,'c')):'';
+ if(!L.length){body.textContent='حمّل تقرير المبيعات لعرض التقرير.';return}
+ var total=L.reduce((a,x)=>a+x.v,0),C=group(L,'c').filter(x=>x[0]!=='Unclassified'),D=group(L,'d').filter(x=>x[0]!=='Unclassified'),li=[];
+ var pct=v=>total>0?(v/total*100).toFixed(1)+'%':'—',names=a=>a.map(x=>esc(x[0])+' ('+pct(x[1])+')').join('، ');
+ li.push('<b>صافي المبيعات:</b> '+n(total)+' ريال.');
+ if(D.length)li.push('<b>أقوى ديفيجن:</b> '+names(D.slice(0,3))+'.');
+ if(C.length)li.push('<b>أقوى كاتيجوري:</b> '+names(C.slice(0,3))+'.');
+ if(C.length>5)li.push('<b>أضعف كاتيجوري:</b> '+names(C.slice(-3))+'. راجع توفرها وطريقة عرضها.');
+ var months=[...new Set(L.map(x=>x.m).filter(Boolean))].sort();
+ if(months.length>1){
+  var cur=months[months.length-1],prev=months[months.length-2],daily=m=>{var R=L.filter(x=>x.m===m),days=new Set(R.map(x=>x.day)).size||1,o={};R.forEach(x=>o[x.c]=(o[x.c]||0)+x.v/days);return o},a=daily(cur),b=daily(prev);
+  var ch=[...new Set(Object.keys(a).concat(Object.keys(b)))].map(k=>[k,(a[k]||0)-(b[k]||0)]).sort((x,y)=>y[1]-x[1]),f=l=>l.map(x=>esc(x[0])+' ('+(x[1]>0?'+':'−')+n(Math.abs(x[1]))+')').join('، ');
+  var up=ch.filter(x=>x[1]>0).slice(0,3),down=ch.filter(x=>x[1]<0).slice(-3).reverse();
+  if(up.length)li.push('<b>ارتفع في '+cur+' عن '+prev+' (متوسط يومي، ريال):</b> '+f(up)+'.');
+  if(down.length)li.push('<b>انخفض:</b> '+f(down)+'. ابدأ المتابعة من أول كاتيجوري.');
+ }
+ D.slice(0,5).forEach(x=>{var top=group(L.filter(y=>y.d===x[0]),'p')[0];if(top)li.push('<b>الأعلى في '+esc(x[0])+':</b> '+esc(top[0])+' ('+n(top[1])+' ريال).')});
+ var u=L.filter(x=>!x.known);if(u.length)li.push('<b>أصناف غير معروفة:</b> '+n(u.length)+' سطر بقيمة '+n(u.reduce((a,x)=>a+x.v,0))+' ريال. أضف أكوادها لملف الأصناف.');
+ body.innerHTML='<ul>'+li.map(x=>'<li>'+x+'</li>').join('')+'</ul>';
+}
+var later=()=>{clearTimeout(timer);timer=setTimeout(draw,100)};
+['categoryDivisionTable','pharmGrid'].forEach(id=>{var e=document.getElementById(id);if(e)new MutationObserver(later).observe(e,{childList:true})});
+draw();
+})();
+</script>
+<style>.st{width:100%;border-collapse:collapse;font-size:12px}.st th,.st td{padding:8px;border-bottom:1px solid var(--border);text-align:start;white-space:nowrap}.st input,.st select{padding:4px;max-width:170px;background:var(--bg-main);color:var(--text-white);border:1px solid var(--border);border-radius:6px}#scoreSec details{margin:8px 0}#scoreSec summary{cursor:pointer}</style>
+<script>
+(function(){
+var sec=document.getElementById('categoryDivisionSection'),grid=document.getElementById('pharmGrid');if(!sec||!grid)return;
+var esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+var d=document.createElement('details');d.className='drop';d.innerHTML='<summary class="section-title"><h3>الأصناف المباعة وتصنيفها</h3></summary><input type="search" placeholder="ابحث باسم الصنف أو الكود أو التصنيف" style="width:100%;padding:8px;background:var(--bg-main);color:var(--text-white);border:1px solid var(--border);border-radius:8px"><div style="overflow-x:auto"></div>';sec.after(d);
+var q=d.querySelector('input'),box=d.querySelector('div'),list=[];
+function show(){var s=q.value.trim().toLowerCase(),f=list.filter(x=>!s||x.join(' ').toLowerCase().includes(s));
+ box.innerHTML='<p>'+f.length+' صنف (يظهر أعلى 200)</p><table class="st"><tr><th>الكود</th><th>الصنف</th><th>الديفيجن</th><th>الكاتيجوري</th><th>القطع</th><th>المبيعات</th></tr>'+f.slice(0,200).map(x=>'<tr>'+x.map((v,i)=>'<td>'+esc(i>3?Math.round(v).toLocaleString('en-US'):v)+'</td>').join('')+'</tr>').join('')+'</table>'}
+function build(){var data;try{data=getFilteredData()}catch(e){return}var o={};((data&&data.upRows)||[]).forEach(r=>{var x=normalizeRow(r),k=x.matNum+'|'+x.prodName,a=o[k]||(o[k]=[x.matNum,(x.prodName==='Product'&&upItem(r)?.name)||x.prodName,x.div,x.cat,0,0]);a[4]+=x.qty;a[5]+=x.net});list=Object.values(o).sort((a,b)=>b[5]-a[5]);show()}
+q.oninput=show;new MutationObserver(build).observe(grid,{childList:true});build();
+})();
+</script>
+<style>#dp{margin:0 0 18px}.dpHead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}#dp p{font-size:12px;color:var(--text-gray);margin:6px 0}#dp .dpGoal{font-weight:800;color:var(--accent-light)}#dp td:last-child{white-space:normal;min-width:200px}</style>
+<script>
+(function(){
+var grid=document.getElementById('pharmGrid'),anchor=document.getElementById('targetBarWrap');if(!grid||!anchor)return;
+var esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+var el=document.createElement('section');el.id='dp';el.className='chart-card';
+el.innerHTML='<div class="dpHead"><h3>خطة الشيفت القادم</h3><button type="button" class="btn btn-secondary" id="dpCopy">نسخ للواتساب</button></div><p id="dpNote"></p><div style="overflow-x:auto"><table class="st" id="dpT"></table></div>';
+anchor.before(el);
+var T=el.querySelector('#dpT'),note=el.querySelector('#dpNote'),text='';
+function draw(){
+ var d;try{d=getFilteredData()}catch(e){return}
+ var P=(d&&d.pharmacists)||[];el.style.display=P.length?'':'none';if(!P.length)return;
+ var days={};(d.upRows||[]).forEach(r=>{var x=normalizeRow(r);if(x.dateObj)(days[x.salesName]||(days[x.salesName]=new Set())).add(x.dateObj.dayStr)});
+ var step=(v,avg)=>v<avg?Math.min(avg,v*1.05):v;
+ var rows=P.map(p=>{var name=p.SalesName;try{name=getPharmProfile(name).ar||name}catch(e){}
+  var n=days[p.SalesName]?days[p.SalesName].size:0,nc=n?p.NearCareInvoices/n:0;
+  var gA=d.branchAPT?p.APT/d.branchAPT:1,gB=d.branchBSU?p.BSU/d.branchBSU:1;
+  var focus=nc<1?'اعرض NearCare على كل عميل مؤهل':gB<1&&gB<=gA?'اقترح قطعة مكمّلة حسب احتياج العميل':gA<1?'اسأل عن الاحتياج واعرض الخيار المناسب':'حافظ على مستواك وساعد زميلك';
+  return[name,p.APT.toFixed(0),step(p.APT,d.branchAPT).toFixed(0),p.BSU.toFixed(2),step(p.BSU,d.branchBSU).toFixed(2),nc.toFixed(1),focus]});
+ note.textContent='الهدف خطوة 5% بحد أقصى متوسط الفرع. NearCare: المطلوب 1 لكل صيدلي في اليوم. الأرقام من الفترة المختارة.';
+ T.innerHTML='<tr>'+['الصيدلي','APT الحالي','APT المطلوب','BSU الحالي','BSU المطلوب','NearCare في اليوم','التركيز'].map(h=>'<th>'+h+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+r.map((v,i)=>'<td'+(i===2||i===4?' class="dpGoal"':i===5?' style="color:var('+(+v>=1?'--green':'--red')+')"':'')+'>'+esc(v)+'</td>').join('')+'</tr>').join('');
+ text='خطة الشيفت القادم\n\n'+rows.map(r=>r[0]+'\nمتوسط الفاتورة: '+r[2]+' | قطع/فاتورة: '+r[4]+' | NearCare: 1\nالتركيز: '+r[6]).join('\n\n');
+}
+el.querySelector('#dpCopy').onclick=e=>{var b=e.target;navigator.clipboard.writeText(text).then(()=>{b.textContent='تم النسخ'},()=>{b.textContent='تعذر النسخ'});setTimeout(()=>{b.textContent='نسخ للواتساب'},2000)};
+new MutationObserver(draw).observe(grid,{childList:true});draw();
+})();
+</script>
+<style id="ui-refresh">
+body.theme-teal{--text-light:#d5e7e1;--text-gray:#9dbbb2;--text-dim:#73968c}
+body.theme-blue{--text-light:#d6e2f3;--text-gray:#9db0cc;--text-dim:#7489a8}
+body.theme-amber{--text-light:#ede6d8;--text-gray:#bcae93;--text-dim:#958770}
+.main-content .kpi-grid{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.main-content .kpi-card{min-height:104px}
+.main-content .kpi-card::before{background:var(--accent)}
+.main-content .kpi-value{font-size:21px;font-variant-numeric:tabular-nums}
+.main-content .kpi-label{font-size:12px}
+.main-content .charts-grid{gap:16px}
+.main-content .chart-card:last-child:nth-child(odd){grid-column:1/-1}
+@media(max-width:900px){.main-content .charts-grid{grid-template-columns:minmax(0,1fr)}}
+#secNav{display:flex;gap:8px;overflow-x:auto;padding:8px 0;margin-bottom:12px;background:var(--bg-main);z-index:50}
+#secNav button,#toTop{font:600 12px Cairo,sans-serif;color:var(--text-light);background:var(--bg-card);border:1px solid var(--border);border-radius:999px;padding:7px 14px;cursor:pointer;white-space:nowrap}
+#secNav button:hover,#toTop:hover{border-color:var(--accent)}
+@media(min-width:1051px){#secNav{position:sticky;top:var(--top-h,0px)}}
+#toTop{position:fixed;bottom:18px;inset-inline-end:18px;z-index:90;display:none}
+button:focus-visible,select:focus-visible{outline:2px solid var(--accent-light);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{header.topbar,.filter-bar,#secNav,#toTop,.bg-layer{display:none!important}.chart-card,.kpi-card{break-inside:avoid}}
+</style>
+<script>
+(function(){
+var d=document.getElementById('dashboard'),h=document.querySelector('header.topbar');if(!d||!h)return;
+var up=document.createElement('button');up.id='toTop';up.type='button';up.textContent='↑';document.body.appendChild(up);
+up.onclick=function(){scrollTo({top:0,behavior:'smooth'})};
+addEventListener('scroll',function(){up.style.display=scrollY>600?'block':'none'},{passive:true});
+})();
+</script>
+<style id="up-brand">
+/* United Pharmacy brand layer: navy / signal red / cyan from the logo */
+:root{--up-navy:#14215a;--up-navy-deep:#080f2b;--up-red:#e4152b;--up-cyan:#17a8e3;--up-cyan-soft:#6fd0f5}
+body.theme-dark{--bg-main:#080f2b;--bg-card:#0f1a46;--bg-card-hover:#17245f;--bg-topbar:#0a1236;--accent:#17a8e3;--accent-light:#6fd0f5;--accent-glow:rgba(23,168,227,.32);--red:#ff4157;--blue:#5b78ff;--border:#22307a;--card-shadow:0 10px 30px rgba(3,7,28,.45)}
+body.theme-light{--bg-main:#eef2fb;--bg-card:#fff;--bg-card-hover:#f4f7ff;--bg-topbar:#fff;--accent:#14215a;--accent-light:#1a8fc4;--accent-glow:rgba(20,33,90,.18);--red:#d4122a;--blue:#1a8fc4;--border:#cfd8ee;--card-shadow:0 6px 20px rgba(20,33,90,.08)}
+.bg-layer::before{background:radial-gradient(ellipse at 15% 10%,rgba(23,168,227,.12) 0,transparent 45%),radial-gradient(ellipse at 90% 85%,rgba(228,21,43,.09) 0,transparent 45%)}
+.topbar{border-bottom:0;box-shadow:0 1px 0 var(--border)}
+.topbar::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,var(--up-navy),var(--up-red) 45%,var(--up-cyan))}
+.logo-text-sub{color:var(--up-cyan-soft)}
+body.theme-light .logo-text-sub{color:var(--up-red)}
+.btn-primary{background:linear-gradient(135deg,var(--up-navy),var(--up-cyan));box-shadow:0 6px 18px var(--accent-glow)}
+.btn-danger{background:rgba(228,21,43,.12);border-color:rgba(228,21,43,.4)}
+.filter-btn.active{background:linear-gradient(135deg,var(--up-navy),var(--up-cyan));border-color:transparent}
+.main-content .kpi-card,.chart-card,.pharm-card{border-radius:16px}
+.main-content .kpi-card{background:linear-gradient(160deg,var(--bg-card),var(--bg-card-hover));padding:18px 20px}
+.main-content .kpi-card::before{left:auto;right:auto;inset-inline-start:0;top:0;bottom:0;width:5px;height:auto;border-radius:0;background:var(--up-cyan)}
+.main-content .kpi-card:nth-child(4n+2)::before{background:var(--up-red)}
+.main-content .kpi-card:nth-child(4n+3)::before{background:#5b78ff}
+.main-content .kpi-card:nth-child(4n)::before{background:var(--up-cyan-soft)}
+.main-content .kpi-card:hover{border-color:var(--up-cyan);transform:translateY(-2px)}
+.main-content .kpi-value{font-family:'Inter','Cairo',sans-serif;font-weight:800;letter-spacing:-.02em}
+.section-title{font-size:16px;font-weight:800}
+.section-title::before{content:"";width:6px;height:22px;border-radius:3px;background:linear-gradient(var(--up-red),var(--up-cyan));flex:none}
+.chart-header .dot{background:var(--up-red);box-shadow:0 0 10px rgba(228,21,43,.55)}
+.pharm-card::before{background:linear-gradient(90deg,var(--up-red),var(--up-cyan))}
+.pharm-card:hover{border-color:var(--up-cyan)}
+.pharm-card.top-performer{border-color:var(--up-red)}
+/* Improvement Center: collapsible instead of a fixed block */
+details.ic{margin:0 0 20px;border:1px solid var(--border);border-radius:18px;background:linear-gradient(135deg,var(--bg-card),var(--bg-card-hover));box-shadow:var(--card-shadow);overflow:hidden}
+details.ic[hidden]{display:none}
+details.ic>summary{list-style:none;display:flex;align-items:center;gap:14px;padding:16px 20px;cursor:pointer;position:relative}
+details.ic>summary::-webkit-details-marker{display:none}
+details.ic>summary::before{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:5px;background:linear-gradient(var(--up-red),var(--up-cyan))}
+.ic-badge{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:21px;background:linear-gradient(135deg,var(--up-navy),var(--up-cyan));box-shadow:0 6px 16px var(--accent-glow);flex:none}
+.ic-t{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.ic-t b{font-size:17px;font-weight:800;color:var(--text-white)}
+.ic-t small{font-size:12px;color:var(--text-gray)}
+.ic-chev{width:34px;height:34px;border-radius:50%;border:1px solid var(--border);flex:none;position:relative;transition:transform .25s,background .25s}
+.ic-chev::after{content:"";position:absolute;inset:0;margin:auto;width:8px;height:8px;border:solid var(--text-light);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+details.ic[open]>summary .ic-chev{transform:rotate(180deg);background:var(--up-red);border-color:var(--up-red)}
+details.ic[open]>summary .ic-chev::after{border-color:#fff}
+details.ic>summary:hover .ic-chev{border-color:var(--up-cyan)}
+details.ic>summary:focus-visible{outline:2px solid var(--up-cyan-soft);outline-offset:-2px}
+details.ic[open]>summary{border-bottom:1px solid var(--border)}
+details.ic>#dp{margin:0;border:0;border-radius:0;box-shadow:none;background:transparent;padding:16px 20px 20px}
+details.ic>#dp .dpHead h3{font-size:14px;color:var(--text-light)}
+</style>
+<script>
+(function(){
+var dp=document.getElementById('dp');if(!dp||dp.closest('details.ic'))return;
+var d=document.createElement('details');d.className='ic';
+d.innerHTML='<summary><span class="ic-badge" aria-hidden="true">🚀</span><span class="ic-t"><b>مركز التحسين</b><small>خطة الشيفت القادم لكل صيدلي، اضغط للفتح</small></span><span class="ic-chev" aria-hidden="true"></span></summary>';
+dp.before(d);d.appendChild(dp);
+function sync(){d.hidden=dp.style.display==='none'}
+new MutationObserver(sync).observe(dp,{attributes:true,attributeFilter:['style']});sync();
+})();
+</script>
+
+<style id="up-pei-css">
+#peiCard{margin:0 0 20px;padding:20px;border-radius:18px;border:1px solid var(--border);background:linear-gradient(135deg,var(--bg-card),var(--bg-card-hover));box-shadow:var(--card-shadow);position:relative;overflow:hidden}
+#peiCard::before{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:5px;background:linear-gradient(var(--up-red,#e4152b),var(--up-cyan,#17a8e3))}
+.pei-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.pei-head h3{font-size:18px;font-weight:800;margin:0}
+.pei-head small{display:block;font-size:12px;color:var(--text-gray);margin-top:4px;max-width:640px;line-height:1.7}
+.pei-wrap{overflow-x:auto;margin-top:12px}
+.pei-t{width:100%;border-collapse:collapse;font-size:13px}
+.pei-t th{font-size:11px;font-weight:700;color:var(--text-gray);text-align:start;padding:8px 10px;border-bottom:1px solid var(--border);white-space:nowrap}
+.pei-t td{padding:11px 10px;border-bottom:1px solid var(--border);white-space:nowrap;font-variant-numeric:tabular-nums}
+.pei-t tr.low td{opacity:.6}
+.pei-score{display:flex;align-items:center;gap:10px;min-width:150px}
+.pei-score b{font-size:20px;font-weight:800;font-family:Inter,Cairo,sans-serif;min-width:38px}
+.pei-bar{flex:1;height:8px;border-radius:6px;background:var(--bg-main);overflow:hidden}
+.pei-bar i{display:block;height:100%;border-radius:6px}
+.pei-tag{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(23,168,227,.15);color:var(--up-cyan-soft,#6fd0f5);border:1px solid rgba(23,168,227,.35)}
+body.theme-light .pei-tag{color:#14215a}
+.pei-warn{font-size:10px;color:var(--amber);margin-inline-start:6px}
+.pei-how{margin-top:12px;font-size:12px;color:var(--text-gray);line-height:1.9}
+.pei-how summary{cursor:pointer;font-weight:700;color:var(--text-light)}
+.up-hide{display:none!important}
+.tam-card{max-height:92vh;overflow:auto}
+#featBox{margin-top:16px;padding-top:14px;border-top:1px solid rgba(128,140,190,.35)}
+#featBox h4{margin:0 0 4px;font-size:14px}
+#featBox p{font-size:11px;opacity:.75;margin:0 0 10px}
+#featBox label.fr{display:flex;align-items:center;gap:10px;padding:8px 10px;margin:0 0 6px;border:1px solid rgba(128,140,190,.35);border-radius:10px;cursor:pointer;font-size:13px}
+#featBox label.fr input{width:18px;height:18px;margin:0;accent-color:#17a8e3}
+</style>
+<script>
+(function(){
+/* ===== 1) PEI: Pharmacist Excellence Index ===== */
+var host=document.getElementById('kpiGrid'),grid=document.getElementById('pharmGrid');
+var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+var PIL=[{k:'apt',n:'قيمة الفاتورة',w:30,a:'صانع السلة'},{k:'mul',n:'البيع المتقاطع',w:25,a:'خبير البيع المتقاطع'},{k:'dsc',n:'انضباط الخصم',w:20,a:'حارس الخصومات'},{k:'rx',n:'إنتاجية الوصفات',w:15,a:'محرك الوصفات'},{k:'ret',n:'الدقة (المرتجعات)',w:10,a:'صفر أخطاء'}];
+var res=[],tot=0;
+if(host){
+var card=document.createElement('section');card.id='peiCard';
+card.innerHTML='<div class="pei-head"><div><h3>مؤشر التميز الصيدلي · PEI</h3><small>درجة من 100 تقارن كل صيدلي بمتوسط الفرع على 5 محاور من فواتير الفترة المختارة. 100 = بمستوى الفرع، وأكثر = أفضل.</small></div><button type="button" class="btn btn-secondary" id="peiCv">نسخ سطر الـCV</button></div><div class="pei-wrap"><table class="pei-t" id="peiT"></table></div><details class="pei-how"><summary>طريقة الحساب</summary><div>قيمة الفاتورة (30%): متوسط الفاتورة بدون الوصفات والمرتجعات. البيع المتقاطع (25%): نسبة الفواتير التي فيها صنفان أو أكثر. انضباط الخصم (20%): الخصم كنسبة من السعر قبل الخصم، والأقل أفضل. إنتاجية الوصفات (15%): فواتير وصفتي في اليوم الفعلي. الدقة (10%): نسبة المرتجعات من كل الفواتير، والأقل أفضل. كل محور محدود بين 0 و150، والمقارنة بمتوسط الفرع المجمّع. أقل من 50 فاتورة تظهر كعينة صغيرة.</div></details>';
+host.after(card);
+}
+function gv(r,n){for(var k in r){if(k.trim().toUpperCase()===n)return r[k]}return 0}
+function compute(){
+ var d;try{d=getFilteredData()}catch(e){return}
+ var rows=(d&&d.upRows)||[];if(!rows.length){res=[];return}
+ var P={},T={ri:0,net:0,mul:0,disc:0,gross:0,rx:0,pd:0,ret:0,all:0},seen={};
+ rows.forEach(function(r){var x=normalizeRow(r),p=x.salesName,o=P[p]||(P[p]={R:{},rx:{},ret:{},all:{},days:{}});
+  if(x.dateObj&&x.dateObj.dayStr)o.days[x.dateObj.dayStr]=1;o.all[x.inv]=1;
+  if(x.isReturn||x.net<0){o.ret[x.inv]=1;return}
+  if(x.isWasfaty){o.rx[x.inv]=1;return}
+  var b=o.R[x.inv]||(o.R[x.inv]={net:0,l:0,d:0,g:0}),td=+gv(r,'TOTALDISCOUNT')||0,ip=+gv(r,'ITEMSNETPRICE')||0;
+  b.net+=x.net;b.l++;b.d+=td;b.g+=ip+td});
+ var L=[];
+ Object.keys(P).forEach(function(p){var o=P[p],ks=Object.keys(o.R),n=ks.length,days=Object.keys(o.days).length||1,
+  net=0,mul=0,dd=0,gg=0;ks.forEach(function(k){var b=o.R[k];net+=b.net;if(b.l>=2)mul++;dd+=b.d;gg+=b.g});
+  var all=Object.keys(o.all).length,rx=Object.keys(o.rx).length,ret=Object.keys(o.ret).length;
+  T.ri+=n;T.net+=net;T.mul+=mul;T.disc+=dd;T.gross+=gg;T.rx+=rx;T.pd+=days;T.ret+=ret;T.all+=all;
+  var nm=p;try{nm=getPharmProfile(p).ar||p}catch(e){}
+  L.push({name:nm,all:all,n:n,v:{apt:n?net/n:null,mul:n?mul/n*100:null,dsc:gg?dd/gg*100:null,rx:rx/days,ret:all?ret/all*100:0}})});
+ tot=T.all;
+ var B={apt:T.ri?T.net/T.ri:0,mul:T.ri?T.mul/T.ri*100:0,dsc:T.gross?T.disc/T.gross*100:0,rx:T.pd?T.rx/T.pd:0,ret:T.all?T.ret/T.all*100:0};
+ var cap=function(x){return Math.max(0,Math.min(150,x))};
+ L.forEach(function(r){var I={};
+  I.apt=r.v.apt==null||!B.apt?null:cap(r.v.apt/B.apt*100);
+  I.mul=r.v.mul==null||!B.mul?null:cap(r.v.mul/B.mul*100);
+  I.dsc=r.v.dsc==null?null:r.v.dsc===0?150:cap(B.dsc/r.v.dsc*100);
+  I.rx=B.rx?cap(r.v.rx/B.rx*100):null;
+  I.ret=r.v.ret===0?150:B.ret?cap(B.ret/r.v.ret*100):100;
+  var tw=0,s=0,best=null;PIL.forEach(function(m){if(I[m.k]==null)return;tw+=m.w;s+=I[m.k]*m.w;if(!best||I[m.k]>I[best.k])best=m});
+  r.I=I;r.score=tw?Math.round(s/tw):0;r.arch=best?best.a:'—';r.low=r.all<50});
+ L.sort(function(a,b){return b.score-a.score});res=L;res.B=B;
+}
+var fv=function(k,v){return v==null?'—':k==='apt'?Math.round(v)+' ر.س':k==='rx'?v.toFixed(1)+'/يوم':v.toFixed(1)+'%'};
+function draw(){
+ if(!host)return;compute();var T=document.getElementById('peiT');card.style.display=res.length?'':'none';if(!res.length)return;
+ T.innerHTML='<tr><th>#</th><th>الصيدلي</th><th>PEI</th><th>الشخصية</th>'+PIL.map(function(m){return'<th>'+m.n+'</th>'}).join('')+'</tr>'+
+ res.map(function(r,i){var c=r.score>=110?'var(--green)':r.score>=90?'var(--up-cyan,#17a8e3)':r.score>=75?'var(--amber)':'var(--red)';
+  return'<tr'+(r.low?' class="low"':'')+'><td>'+(i+1)+'</td><td>'+esc(r.name)+(r.low?'<span class="pei-warn">عينة صغيرة</span>':'')+'</td><td><div class="pei-score"><b style="color:'+c+'">'+r.score+'</b><span class="pei-bar"><i style="width:'+Math.min(100,r.score/1.5)+'%;background:'+c+'"></i></span></div></td><td><span class="pei-tag">'+esc(r.arch)+'</span></td>'+PIL.map(function(m){return'<td>'+fv(m.k,r.v[m.k])+'</td>'}).join('')+'</tr>'}).join('');
+}
+if(host){
+ document.getElementById('peiCv').onclick=function(e){var b=e.target,t='Designed and built the Pharmacist Excellence Index (PEI): a 5-pillar scorecard (basket value, cross-sell rate, discount discipline, Rx throughput, accuracy) that benchmarks each pharmacist against the branch baseline on a 100-point scale, running on '+tot.toLocaleString('en-US')+' invoices in the selected period.';
+  navigator.clipboard.writeText(t).then(function(){b.textContent='تم النسخ'},function(){b.textContent='تعذر النسخ'});setTimeout(function(){b.textContent='نسخ سطر الـCV'},2000)};
+ if(grid)new MutationObserver(draw).observe(grid,{childList:true});draw();
+}
+/* ===== 2) Feature visibility, controlled from the admin center ===== */
+var drops=function(t){return[].filter.call(document.querySelectorAll('details.drop'),function(x){var s=x.querySelector('summary');return s&&s.textContent.indexOf(t)>-1})};
+var F=[
+ {k:'targets',n:'المستهدفات ونسبة التحقيق',get:function(){return[document.getElementById('targetBarWrap')].concat([].slice.call(document.querySelectorAll('.channel-target-section')).filter(function(x){return x.id!=='categoryDivisionSection'}))}},
+ {k:'kpi',n:'كروت مؤشرات الأداء (KPI)',get:function(){return[document.getElementById('kpiGrid')]}},
+ {k:'pei',n:'مؤشر التميز الصيدلي (PEI)',get:function(){return[document.getElementById('peiCard')]}},
+ {k:'improve',n:'مركز التحسين',get:function(){return[].slice.call(document.querySelectorAll('details.ic'))}},
+ {k:'pharm',n:'كروت الصيادلة',get:function(){return[grid]}},
+ {k:'score',n:'تقييم الصيادلة وخطة التطوير',get:function(){return drops('تقييم الصيادلة')}},
+ {k:'category',n:'تحليل الأقسام والأصناف',get:function(){return[document.getElementById('categoryDivisionSection')].concat(drops('التقرير التلقائي'),drops('الأصناف المباعة'))}},
+ {k:'charts',n:'الرسوم البيانية',get:function(){var c=document.querySelector('.charts-grid');return c?[c,c.previousElementSibling]:[]}}
+];
+var KEY='up_features',state={};
+try{state=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+function apply(){F.forEach(function(f){var off=state[f.k]===false;f.get().forEach(function(e){if(e)e.classList.toggle('up-hide',off)})})}
+apply();
+var cl=null;try{if(window.supabase&&window.supabase.createClient)cl=window.supabase.createClient('https://ctgrlgdughobzxvqmwnn.supabase.co','sb_publishable_L57jxcz4RJzK5e14rSHqfA_vbMmnFgg')}catch(e){}
+if(cl)cl.from('dashboard_settings').select('value').eq('id','features').maybeSingle().then(function(r){if(r&&r.data&&r.data.value){state=r.data.value;try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}apply();fill()}},function(){});
+var box=null;
+function fill(){if(!box)return;F.forEach(function(f){var i=box.querySelector('input[data-f="'+f.k+'"]');if(i)i.checked=state[f.k]!==false})}
+function mount(){var ed=document.getElementById('tamEditor');if(!ed||box)return;
+ box=document.createElement('div');box.id='featBox';
+ box.innerHTML='<h4>الفيتشرز الظاهرة على الشاشة</h4><p>علّم على اللي عايزه يظهر، والباقي هيتخفى.</p>'+F.map(function(f){return'<label class="fr"><input type="checkbox" data-f="'+f.k+'"><span>'+f.n+'</span></label>'}).join('')+'<div class="tam-actions"><button class="btn btn-primary" type="button" id="featSave">حفظ العرض</button></div><div id="featMsg" style="font-size:12px;margin-top:8px"></div>';
+ ed.appendChild(box);fill();
+ document.getElementById('featSave').onclick=async function(){var s={};F.forEach(function(f){s[f.k]=box.querySelector('input[data-f="'+f.k+'"]').checked});state=s;
+  try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}apply();
+  var m=document.getElementById('featMsg'),ok=false;
+  if(cl){try{var r=await cl.from('dashboard_settings').upsert({id:'features',value:s},{onConflict:'id'});ok=!r.error}catch(e){}}
+  m.style.color=ok?'#10b981':'#f59e0b';m.textContent=ok?'اتحفظ للجميع.':'اتحفظ على المتصفح ده بس. لتعميمه على كل المستخدمين لازم جدول dashboard_settings في Supabase.'}}
+var o=window.targetAdminOpen;window.targetAdminOpen=function(){var r=o&&o.apply(this,arguments);mount();fill();return r};
 })();
 </script>
 
