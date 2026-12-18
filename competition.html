@@ -3544,15 +3544,45 @@ function openDetail(id) {
         </div>
 
         <div class="card p-4">
-          <p class="drawer-sec-h">${ic('file', 15)} بيانات المتسابق</p>
-          <dl class="dl2">
-            <dt>الميلاد</dt><dd>${fmtDate(r.birth_date)}</dd>
-            <dt>العمر</dt><dd>${r.age != null ? arNum(r.age) + ' عامًا' : '—'}</dd>
-            <dt>الرقم القومي</dt><dd><span dir="ltr">${esc(r.national_id || '—')}</span></dd>
-            <dt>الحفظ</dt><dd>${esc(r.memorized)}</dd>
-            <dt>القرية</dt><dd>${esc(r.village || '—')}</dd>
-            <dt>الهاتف</dt><dd><span dir="ltr">${esc(r.guardian_phone || '—')}</span></dd>
-          </dl>
+          <p class="drawer-sec-h">${ic('file', 15)} بيانات المتسابق (قابلة للتعديل)</p>
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <div class="col-span-2">
+              <label class="label !text-xs !mb-1">الاسم الكامل</label>
+              <input id="di_name" class="input !py-1.5 text-xs" value="${esc(r.full_name || '')}">
+            </div>
+            <div>
+              <label class="label !text-xs !mb-1">الرقم القومي</label>
+              <input id="di_nid" dir="ltr" inputmode="numeric" maxlength="14" class="input !py-1.5 text-xs font-mono" value="${esc(r.national_id || '')}">
+            </div>
+            <div>
+              <label class="label !text-xs !mb-1">تاريخ الميلاد</label>
+              <input id="di_birth" type="date" dir="ltr" class="input !py-1.5 text-xs" value="${esc(String(r.birth_date || '').slice(0, 10))}">
+            </div>
+            <div class="col-span-2">
+              <label class="label !text-xs !mb-1">المستوى</label>
+              <select id="di_level" class="input !py-1.5 text-xs">
+                ${S.levels.map(l => `<option value="${l.id}" ${String(r.level_id) === String(l.id) ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="col-span-2">
+              <label class="label !text-xs !mb-1">مقدار الحفظ الحالي</label>
+              <input id="di_mem" class="input !py-1.5 text-xs" value="${esc(r.memorized || '')}">
+            </div>
+            <div>
+              <label class="label !text-xs !mb-1">القرية</label>
+              <input id="di_village" class="input !py-1.5 text-xs" value="${esc(r.village || '')}">
+            </div>
+            <div>
+              <label class="label !text-xs !mb-1">هاتف ولي الأمر</label>
+              <input id="di_phone" dir="ltr" inputmode="tel" class="input !py-1.5 text-xs font-mono" value="${esc(r.guardian_phone || '')}">
+            </div>
+            <div class="col-span-2">
+              <label class="label !text-xs !mb-1">اسم ولي الأمر</label>
+              <input id="di_guardian" class="input !py-1.5 text-xs" value="${esc(r.guardian_name || '')}">
+            </div>
+          </div>
+          <p class="text-[11px] text-ink/55 mt-2">العمر الحالي: ${r.age != null ? arNum(r.age) + ' عامًا' : '—'} — يُعاد حسابه تلقائيًا عند تغيير تاريخ الميلاد.</p>
+          <button type="button" id="dSaveInfo" data-id="${r.id}" class="btn btn-gold btn-sm !rounded-xl w-full mt-3">💾 حفظ بيانات المتسابق</button>
         </div>
 
         <div class="card p-4">
@@ -6322,6 +6352,42 @@ document.addEventListener('click', async e => {
       toast('تعذر الحذف: ' + err.message, 'err');
       btn.disabled = false;
       btn.innerHTML = 'حذف';
+    }
+    return;
+  }
+  if (btn.id === 'dSaveInfo') {
+    const id = btn.dataset.id;
+    const g = sel => ($(sel).value || '').trim();
+    const name = g('#di_name').replace(/\s+/g, ' '), nid = g('#di_nid').replace(/\s+/g, ''), birth = g('#di_birth');
+    const levelId = +$('#di_level').value, phone = g('#di_phone').replace(/\s+/g, '');
+    if (!name || name.split(' ').length < 2) return toast('اكتب الاسم ثنائيًا على الأقل', 'err');
+    if (!/^[23]\d{13}$/.test(nid)) return toast('الرقم القومي يجب أن يتكون من 14 رقمًا صحيحًا', 'err');
+    if (!birth) return toast('حدد تاريخ الميلاد', 'err');
+    const lv = S.levels.find(l => String(l.id) === String(levelId));
+    const base = {
+      full_name: name, national_id: nid, birth_date: birth, level_id: levelId,
+      memorized: g('#di_mem') || null, village: g('#di_village') || null,
+      guardian_name: g('#di_guardian') || null, guardian_phone: phone || null
+    };
+    const derived = { age: calcAge(birth, S.config.age_ref_date), level_name: lv ? lv.name : undefined };
+    if (derived.level_name === undefined) delete derived.level_name;
+    btn.disabled = true;
+    try {
+      let res = await sb.from('registrations').update({ ...base, ...derived }).eq('id', id);
+      // لو كان العمر أو اسم المستوى حقلين محسوبين في قاعدة البيانات نعيد المحاولة بالحقول الأساسية فقط
+      if (res.error && /age|level_name|generated|column/i.test(res.error.message || '')) {
+        res = await sb.from('registrations').update(base).eq('id', id);
+      }
+      if (res.error) throw res.error;
+      const { data: fresh } = await sb.from('registrations').select('*').eq('id', id).maybeSingle();
+      const r = (A.regs || []).find(x => String(x.id) === String(id));
+      if (r) Object.assign(r, fresh || { ...base, ...derived });
+      toast('تم حفظ بيانات المتسابق', 'ok');
+      openDetail(r ? r.id : id);
+      paintRows();
+    } catch (err) {
+      btn.disabled = false;
+      toast('تعذر الحفظ: ' + (/duplicate|unique/i.test(err.message || '') ? 'الرقم القومي مسجل لمتسابق آخر' : err.message), 'err');
     }
     return;
   }
