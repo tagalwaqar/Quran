@@ -664,6 +664,9 @@ const REJECT_REASONS = [
   'التسجيل بعد انتهاء المدة المحددة'
 ];
 const REJECT_OTHER = '__other';
+// يُخزَّن السبب في نفس الحقل: السطر الأول = السبب، وما بعده = التعقيب الإضافي (اختياري)
+const parseRej = str => { const t = String(str || ''); const i = t.indexOf('\n'); return i < 0 ? { reason: t.trim(), note: '' } : { reason: t.slice(0, i).trim(), note: t.slice(i + 1).trim() }; };
+const buildRej = (reason, note) => (reason ? (note ? reason + '\n' + note : reason) : null);
 const APPROVED_MSG_TITLE = 'تهانينا، تم قبول طلبك';
 const APPROVED_MSG_BODY = 'يُرجى الرجوع إلى إدارة المسابقة ( يوم الأحد 20 ديسمبر 2026 ) لسحب الاستمارة وملئها، واستكمال إجراءات القبول.';
 const rejOptionsHtml = cur => {
@@ -2798,7 +2801,9 @@ async function doTrack() {
         ${data.status === 'rejected' ? `
           <div class="mt-3 rounded-xl px-4 py-4 border border-rose-300 bg-rose-50">
             <p class="text-sm font-bold text-rose-900 mb-1">سبب رفض الطلب:</p>
-            <p class="text-sm leading-7 text-rose-800 whitespace-pre-wrap">${data.rejection_reason ? esc(data.rejection_reason) : 'للاستفسار عن سبب الرفض يُرجى التواصل مع إدارة المسابقة.'}</p>
+            ${(() => { const pj = parseRej(data.rejection_reason);
+              return (pj.reason ? `<p class="text-sm leading-7 text-rose-800">${esc(pj.reason)}</p>` : '<p class="text-sm leading-7 text-rose-800">للاستفسار عن سبب الرفض يُرجى التواصل مع إدارة المسابقة.</p>')
+                + (pj.note ? `<p class="text-sm font-bold text-rose-900 mt-3 mb-1">تعقيب الإدارة:</p><p class="text-sm leading-7 text-rose-800 whitespace-pre-wrap">${esc(pj.note)}</p>` : ''); })()}
           </div>
         ` : ''}
 
@@ -3649,8 +3654,10 @@ function openDetail(id) {
             </div>
             <div>
               <label class="label !text-xs !mb-1">سبب الرفض (يُحدَّد عند اختيار «مرفوض»)</label>
-              <select id="dRejSel" class="input !py-1.5 text-xs">${rejOptionsHtml(r.rejection_reason || '')}</select>
-              <input id="dRej" class="input !py-1.5 text-xs mt-2 ${r.rejection_reason && !REJECT_REASONS.includes(r.rejection_reason) ? '' : 'hidden'}" placeholder="اكتب سبب الرفض" value="${esc(r.rejection_reason && !REJECT_REASONS.includes(r.rejection_reason) ? r.rejection_reason : '')}">
+              ${(() => { const pj = parseRej(r.rejection_reason); const other = pj.reason && !REJECT_REASONS.includes(pj.reason);
+              return `<select id="dRejSel" class="input !py-1.5 text-xs">${rejOptionsHtml(pj.reason)}</select>
+              <input id="dRej" class="input !py-1.5 text-xs mt-2 ${other ? '' : 'hidden'}" placeholder="اكتب سبب الرفض" value="${esc(other ? pj.reason : '')}">
+              <textarea id="dRejNote" rows="2" class="input !py-1.5 text-xs mt-2" placeholder="تعقيب إضافي على سبب الرفض (اختياري)">${esc(pj.note)}</textarea>`; })()}
             </div>
           </div>
           <div class="mt-3">
@@ -6237,8 +6244,9 @@ document.addEventListener('click', async e => {
   }
   if (btn.id === 'rjQuickOk') {
     const v = $('#rjQuickSel').value;
-    const reason = (v === REJECT_OTHER ? $('#rjQuickOther').value.trim() : v) || null;
-    if (!reason) return toast('اختر سبب الرفض من القائمة', 'err');
+    const main = v === REJECT_OTHER ? $('#rjQuickOther').value.trim().replace(/\s*\n\s*/g, ' ') : v;
+    if (!main) return toast('اختر سبب الرفض من القائمة', 'err');
+    const reason = buildRej(main, $('#rjQuickNote').value.trim());
     const rid = btn.dataset.id;
     btn.disabled = true;
     try {
@@ -6321,8 +6329,9 @@ document.addEventListener('click', async e => {
     const id = btn.dataset.id;
     const dSt = $('#dStatus').value;
     const dSel = $('#dRejSel').value;
-    const dRejVal = dSt !== 'rejected' ? null : ((dSel === REJECT_OTHER ? $('#dRej').value.trim() : dSel) || null);
-    if (dSt === 'rejected' && !dRejVal) return toast('اختر سبب الرفض من القائمة قبل الحفظ', 'err');
+    const dRejMain = dSel === REJECT_OTHER ? $('#dRej').value.trim().replace(/\s*\n\s*/g, ' ') : dSel;
+    if (dSt === 'rejected' && !dRejMain) return toast('اختر سبب الرفض من القائمة قبل الحفظ', 'err');
+    const dRejVal = dSt !== 'rejected' ? null : buildRej(dRejMain, $('#dRejNote').value.trim());
     const patch = {
       status: dSt,
       rejection_reason: dRejVal,
@@ -6371,6 +6380,7 @@ document.addEventListener('change', async e => {
         <p class="text-sm mb-3">${esc(rr ? rr.full_name : '')}</p>
         <select id="rjQuickSel" class="input text-sm">${rejOptionsHtml('')}</select>
         <input id="rjQuickOther" class="input text-sm mt-2 hidden" placeholder="اكتب سبب الرفض">
+        <textarea id="rjQuickNote" rows="3" class="input text-sm mt-2" placeholder="تعقيب إضافي على سبب الرفض (اختياري)"></textarea>
         <div class="m-actions">
           <button class="btn btn-danger btn-sm" id="rjQuickOk" data-id="${esc(rid)}">تأكيد الرفض</button>
           <button class="btn btn-outline btn-sm" data-close>إلغاء</button>
