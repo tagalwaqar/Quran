@@ -700,7 +700,7 @@ const SITE_DEFAULTS = {
   announcement_badge: 'بيان هام وعاجل',
   announcement_date: '',
   announcement_title: 'تنويه هام بشأن مواعيد وإجراءات اختبارات التصفية',
-  announcement_text: 'تهيب إدارة المسابقة الكبرى لحفظ القرآن الكريم بجميع المتسابقين وأولياء الأمور الكرام الالتزام بالحضور في المواعيد المقررة لكل مستوى، مع إحضار أصل شهادة الميلاد والرقم القومي للمطابقة، ومتابعة حالة الطلب عبر بوابة المتابعة بالمنصة.',
+  announcement_text: 'تهيب إدارة مسابقة تاج الوقار لحفظ القرآن الكريم بجميع المتسابقين وأولياء الأمور الكرام الالتزام بالحضور في المواعيد المقررة لكل مستوى، مع إحضار أصل شهادة الميلاد والرقم القومي للمطابقة، ومتابعة حالة الطلب عبر بوابة المتابعة بالمنصة.',
   announcement_photo: '',
   announcement_btn_text: 'استمارة التسجيل والمتابعة',
   announcement_btn_url: '#/track',
@@ -1433,7 +1433,7 @@ function renderHome() {
             </div>
             <span class="text-xs text-gold-600 font-bold flex items-center gap-1.5 bg-gold-500/10 px-2.5 py-1 rounded-lg border border-gold-500/30">
               <span>🏛️</span>
-              <span>إدارة المسابقة الكبرى — ${esc(s.org_name)}</span>
+              <span>إدارة  — ${esc(s.org_name)}</span>
             </span>
           </div>
 
@@ -3223,7 +3223,7 @@ function renderLogin() {
       <div class="relative bg-cream-50 rounded-2xl border-t-4 border-gold-500 shadow-2xl w-full max-w-md p-8">
         <div class="text-center">
           <div class="w-14 h-14 mx-auto mb-2">${MUSHAF_SVG}</div>
-          <h1 class="font-amiri text-2xl text-pine-900 font-bold">لوحة إدارة المسابقة الكبرى</h1>
+          <h1 class="font-amiri text-2xl text-pine-900 font-bold">لوحة إدارة مسابقة تاج الوقار</h1>
         </div>
         <form id="loginForm" class="mt-6 space-y-4 text-xs">
           <div>
@@ -4649,7 +4649,7 @@ function renderNewsTab() {
               </span>
               <span id="ann_prev_date" class="text-xs text-ink/60 font-semibold">بتاريخ: ${esc(s.announcement_date || todayStr)}</span>
             </div>
-            <span class="text-xs text-gold-600 font-bold">🏛️ إدارة المسابقة الكبرى</span>
+            <span class="text-xs text-gold-600 font-bold">🏛️ إدارة مسابقة تاج الوقار</span>
           </div>
 
           <div id="ann_prev_grid" class="${s.announcement_photo ? 'grid md:grid-cols-12 gap-5 items-center' : ''}">
@@ -6034,7 +6034,7 @@ function openAddRegModal() {
     <div class="text-start">
       <div class="flex items-center justify-between pb-3 mb-4 border-b border-cream-200">
         <div>
-          <span class="text-xs text-gold-600 font-bold block">إدارة المسابقة الكبرى</span>
+          <span class="text-xs text-gold-600 font-bold block">إدارة مسابقة تاج الوقار</span>
           <h3 class="font-amiri text-2xl text-pine-900 font-bold">إضافة متسابق جديد بواسطة الإدارة</h3>
         </div>
         <button class="text-2xl text-ink/50 hover:text-ink font-bold leading-none" data-close>✕</button>
