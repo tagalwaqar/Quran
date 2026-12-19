@@ -2077,7 +2077,7 @@
 </div>
 <div class="unified-opex-module" id="opexView" style="display:none"><div class="unified-module-heading"><div><div class="unified-kicker">UNITED PHARMACY · OPERATIONAL EXCELLENCE</div><h2 id="oxModuleTitle">لوحة التميز التشغيلي والتحليل التشغيلي</h2><p id="oxModuleSubtitle">جميع تحليلات المبيعات والتشغيل والجودة في مساحة عمل واحدة.</p></div></div><div class="unified-opex-nav" id="unifiedOpexNav">
 <div class="unified-nav-group" id="unifiedOpexNavGroup">OPEX · التحليل التشغيلي</div>
-<button onclick="ox_goTo('overview')">🏠 نظرة عامة</button><button onclick="ox_goTo('kpi')">📊 مؤشرات الأداء KPI</button><button onclick="ox_goTo('sales')">💰 تحليل المبيعات</button><button onclick="ox_goTo('cashier')">👤 الكاشير / الصيدلاني</button><button onclick="ox_goTo('monthly')">📅 التحليل الشهري</button><button onclick="ox_goTo('annual')">🗓️ التقرير السنوي</button><button onclick="ox_goTo('pareto')">📉 تحليل باريتو 80/20</button><button onclick="ox_goTo('abcxyz')">🔬 مصفوفة ABC-XYZ</button><button onclick="ox_goTo('category')">🗂️ Category Analysis</button><button onclick="ox_goTo('forecast')">🔮 التوقعات الموسمية</button><button onclick="ox_goTo('returns')">🔄 تحليل المرتجعات</button><button onclick="ox_goTo('audit')">✅ التدقيق والجودة</button>
+<button onclick="ox_goTo('overview')">🏠 نظرة عامة</button><button onclick="ox_goTo('kpi')">📊 مؤشرات الأداء KPI</button><button onclick="ox_goTo('sales')">💰 تحليل المبيعات</button><button onclick="ox_goTo('cashier')">👤 الكاشير / الصيدلاني</button><button onclick="ox_goTo('monthly')">📅 التحليل الشهري</button><button onclick="ox_goTo('annual')">🗓️ التقرير السنوي</button><button onclick="ox_goTo('compare')">⚖️ مقارنة الفترات</button><button onclick="ox_goTo('pareto')">📉 تحليل باريتو 80/20</button><button onclick="ox_goTo('abcxyz')">🔬 مصفوفة ABC-XYZ</button><button onclick="ox_goTo('category')">🗂️ Category Analysis</button><button onclick="ox_goTo('forecast')">🔮 التوقعات الموسمية</button><button onclick="ox_goTo('returns')">🔄 تحليل المرتجعات</button><button onclick="ox_goTo('audit')">✅ التدقيق والجودة</button>
 </div><div class="ox-datebar" id="oxDateFilter">
 <div class="ox-datebar-title">📅 فلتر التاريخ — يوم أو فترة</div>
 <div class="ox-datebar-row">
@@ -2122,7 +2122,7 @@
 <button class="btn btn-p btn-sm" onclick="ox_openOverlay('uploadModal')">📁</button>
 <button class="btn btn-s btn-sm" id="clearBtn" onclick="ox_clearData()" style="display:none">🗑️</button>
 </div>
-</header><div class="dstatus" id="dstatus"><div class="dot"></div><span id="dstatTxt"></span></div><div aria-live="polite" class="filter-summary" id="filterSummary"></div><div class="panel on" id="p-overview"></div><div class="panel" id="p-kpi"></div><div class="panel" id="p-sales"></div><div class="panel" id="p-cashier"></div><div class="panel" id="p-pareto"></div><div class="panel" id="p-returns"></div><div class="panel" id="p-monthly"></div><div class="panel" id="p-forecast"></div><div class="panel" id="p-abcxyz"></div><div class="panel" id="p-category"></div><div class="panel" id="p-audit"></div><div class="panel" id="p-annual"></div></div></div>
+</header><div class="dstatus" id="dstatus"><div class="dot"></div><span id="dstatTxt"></span></div><div aria-live="polite" class="filter-summary" id="filterSummary"></div><div class="panel on" id="p-overview"></div><div class="panel" id="p-kpi"></div><div class="panel" id="p-sales"></div><div class="panel" id="p-cashier"></div><div class="panel" id="p-pareto"></div><div class="panel" id="p-returns"></div><div class="panel" id="p-monthly"></div><div class="panel" id="p-forecast"></div><div class="panel" id="p-abcxyz"></div><div class="panel" id="p-category"></div><div class="panel" id="p-audit"></div><div class="panel" id="p-annual"></div><div class="panel" id="p-compare"></div></div></div>
 </div>
 <!-- APPLICATION CODE -->
 <script>
@@ -7044,6 +7044,7 @@ var ox_NAV=[
   {id:'cashier',icon:'👤',label:{ar:'الكاشير / الصيدلاني',en:'Cashier / Pharmacist'}},
   {id:'monthly',icon:'📅',label:{ar:'التحليل الشهري',en:'Monthly Analysis'}},
   {id:'annual',icon:'🗓️',label:{ar:'التقرير السنوي',en:'Annual Report'}},
+  {id:'compare',icon:'⚖️',label:{ar:'مقارنة الفترات والنمو',en:'Period Comparison'}},
   {group:true,label:{ar:'التحليلات المتقدمة',en:'Advanced Analytics'}},
   {id:'pareto',icon:'📉',label:{ar:'تحليل باريتو 80/20',en:'Pareto 80/20'}},
   {id:'abcxyz',icon:'🔬',label:{ar:'مصفوفة ABC-XYZ',en:'ABC-XYZ Matrix'}},
@@ -7442,7 +7443,7 @@ function ox_renderPanel(){
   var fn={
     overview:ox_renderOverview,kpi:ox_renderKPI,sales:ox_renderSales,cashier:ox_renderCashier,
     pareto:ox_renderPareto,returns:ox_renderReturns,monthly:ox_renderMonthly,
-    forecast:ox_renderForecast,abcxyz:ox_renderABCXYZ,category:ox_renderCategory,audit:ox_renderAudit,annual:ox_renderAnnual
+    forecast:ox_renderForecast,abcxyz:ox_renderABCXYZ,category:ox_renderCategory,audit:ox_renderAudit,annual:ox_renderAnnual,compare:ox_renderCompare
   };
   if(fn[cur])fn[cur]();
   if(cur==='overview'||cur==='kpi')ox_renderMainParityKPIs();
@@ -8287,6 +8288,60 @@ function ox_renderAudit(){
 // ═══════════════════════════════════════════════════════
 //  ANNUAL
 // ═══════════════════════════════════════════════════════
+var ox_cmp=null;
+function ox_cmpRows(){
+  var b=(document.getElementById('fBranch')||{}).value||'',cat=(document.getElementById('fCat')||{}).value||'';
+  var d=ox_raw;
+  if(b)d=d.filter(function(r){return String(ox_gv(r,'BranchCode')||'').trim()===b;});
+  if(cat&&cat!=='all')d=d.filter(function(r){
+    var typ=String(ox_gv(r,'InvoiceType')||'').toLowerCase(),w=String(cat).toLowerCase();
+    return w==='normal'?(typ==='normal'||typ==='cashcustomer'):typ===w;
+  });
+  return d;
+}
+function ox_renderCompare(){
+  var p=document.getElementById('p-compare');
+  if(!ox_raw.length){p.innerHTML=ox_noDataHtml();return;}
+  if(!window.UPGrowth){p.innerHTML='<div class="card"><div style="padding:30px;text-align:center">وحدة المقارنة غير محمّلة.</div></div>';return;}
+  if(!ox_cmp){
+    var sv=function(a){return ox_sum(a.map(function(r){return ox_gn(r,'ItemsNetPrice');}));};
+    ox_cmp=window.UPGrowth.create({
+      id:'upgO',host:function(){return document.getElementById('p-compare');},
+      title:'مقارنة فترتين والنمو — التميز التشغيلي',
+      note:'بتتجاهل فلتر التاريخ/الشهر/الربع في الأعلى، وبتحترم فلتر الفرع ونوع الفاتورة.',
+      getRows:ox_cmpRows,
+      dayOf:function(r){return ox_dateKey(ox_gv(r,'InvoiceDate'));},
+      dayNet:function(r){return String(ox_gv(r,'InvoiceType')||'').toLowerCase()==='return'?-Math.abs(ox_gn(r,'ItemsNetPrice')):ox_gn(r,'ItemsNetPrice');},
+      prepare:function(rows){
+        var sl=[],rt=[];
+        rows.forEach(function(r){(String(ox_gv(r,'InvoiceType')||'').toLowerCase()==='return'?rt:sl).push(r);});
+        var days={};sl.forEach(function(r){var k=ox_dateKey(ox_gv(r,'InvoiceDate'));if(k)days[k]=1;});
+        var s=sv(sl),ret=ox_sum(rt.map(function(r){return Math.abs(ox_gn(r,'ItemsNetPrice'));})),cm=ox_mainCashMetrics(rows),sp=ox_catSplit(rows);
+        return {s:s,ret:ret,net:s-ret,inv:ox_invSet(sl),qty:ox_sum(sl.map(function(r){return ox_gn(r,'Quantity');})),
+          days:Object.keys(days).length,cm:cm,rsp:cm.quantity?cm.sales/cm.quantity:0,
+          cash:sv(sp.cash),was:sv(sp.was),ins:sv(sp.ins),onl:sv(sp.online)};
+      },
+      hero:['net','inv','apt'],
+      metrics:[
+        {k:'gross',label:'إجمالي المبيعات',fmt:'money',get:function(c){return c.s;}},
+        {k:'ret',label:'المرتجعات',fmt:'money',inverse:true,get:function(c){return c.ret;}},
+        {k:'net',label:'صافي المبيعات (بعد المرتجعات)',fmt:'money',get:function(c){return c.net;}},
+        {k:'inv',label:'عدد الفواتير',fmt:'int',get:function(c){return c.inv;}},
+        {k:'qty',label:'إجمالي الوحدات',fmt:'int',get:function(c){return c.qty;}},
+        {k:'apt',label:'متوسط الفاتورة (APT - كاش)',fmt:'money',get:function(c){return c.cm.apt;}},
+        {k:'bsu',label:'متوسط الوحدات بالفاتورة (BSU - كاش)',fmt:'dec',get:function(c){return c.cm.bsu;}},
+        {k:'rsp',label:'متوسط سعر الوحدة (RSP - كاش)',fmt:'money',get:function(c){return c.rsp;}},
+        {k:'days',label:'أيام النشاط',fmt:'int',get:function(c){return c.days;}},
+        {k:'avgd',label:'متوسط المبيعات اليومي',fmt:'money',get:function(c){return c.days?c.s/c.days:0;}},
+        {k:'cash',label:'مبيعات الكاش',fmt:'money',get:function(c){return c.cash;}},
+        {k:'was',label:'مبيعات وصفتي',fmt:'money',get:function(c){return c.was;}},
+        {k:'ins',label:'مبيعات التأمين',fmt:'money',get:function(c){return c.ins;}},
+        {k:'onl',label:'مبيعات أونلاين',fmt:'money',get:function(c){return c.onl;}}
+      ]
+    });
+  }
+  ox_cmp.render();
+}
 function ox_renderAnnual(){
   var p=document.getElementById('p-annual');
   var allM=ox_months(ox_raw);if(!allM.length){p.innerHTML=ox_noDataHtml();return;}
@@ -9512,5 +9567,257 @@ window.switchMainView=function(v){
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!bar.hidden&&!document.querySelector('.overlay.show,#targetAdminModal.show'))bar.querySelector('button').click()});
 })();
 </script>
+<style id="upg-css">
+.upg{direction:rtl;font-family:inherit;color:inherit}
+.upg *{box-sizing:border-box}
+.upg-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;margin-bottom:12px}
+.upg-head b{font-size:15px}
+.upg-note{font-size:11px;opacity:.7}
+.upg-periods{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:stretch}
+.upg-p{padding:12px 14px;border-radius:14px;border:1px solid rgba(127,140,190,.35);background:rgba(127,140,190,.08);min-width:0}
+.upg-p.a{border-color:rgba(20,184,166,.6)}
+.upg-p.b{border-color:rgba(245,158,11,.6)}
+.upg-pt{font-size:12.5px;font-weight:800;margin-bottom:8px}
+.upg-p.a .upg-pt{color:#14b8a6}
+.upg-p.b .upg-pt{color:#f59e0b}
+.upg-pr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.upg-pr label{font-size:11.5px;font-weight:700;opacity:.8}
+.upg-pr input{min-height:34px;padding:4px 8px;border-radius:9px;border:1px solid rgba(127,140,190,.5);background:rgba(127,140,190,.1);color:inherit;font:inherit;font-size:13px;cursor:pointer;max-width:100%}
+.upg-vs{display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;opacity:.7;padding:0 2px}
+.upg-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.upg-actions button{padding:7px 14px;border-radius:10px;border:1px solid rgba(127,140,190,.5);background:rgba(127,140,190,.12);color:inherit;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.upg-actions button:hover{background:rgba(20,184,166,.22)}
+.upg-actions button.clr{color:#ef4444;border-color:rgba(239,68,68,.45)}
+.upg-warn{margin:8px 0;padding:9px 12px;border-radius:10px;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.45);font-size:12.5px}
+.upg-empty{padding:26px;text-align:center;opacity:.75;font-size:14px}
+.upg-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:10px 0 14px}
+.upg-tile{padding:12px 14px;border-radius:14px;border:1px solid rgba(127,140,190,.35);background:rgba(127,140,190,.08)}
+.upg-tile .lb{font-size:12px;opacity:.8;margin-bottom:4px;font-weight:700}
+.upg-tile .gv{font-size:26px;font-weight:900;line-height:1.2}
+.upg-tile .sb{font-size:11px;opacity:.75;margin-top:4px}
+.upg-up{color:#10b981}.upg-dn{color:#ef4444}.upg-fl{opacity:.7}
+.upg-tbl-wrap{overflow-x:auto;border-radius:12px;border:1px solid rgba(127,140,190,.3)}
+.upg table{width:100%;border-collapse:collapse;font-size:13px}
+.upg th,.upg td{padding:9px 12px;text-align:right;border-bottom:1px solid rgba(127,140,190,.2);white-space:nowrap}
+.upg th{background:rgba(127,140,190,.14);font-size:12px}
+.upg td.n{font-weight:800}
+.upg-chart{position:relative;height:300px;margin-top:14px;padding:10px;border-radius:14px;border:1px solid rgba(127,140,190,.3);background:rgba(127,140,190,.05)}
+.upg-chart-t{font-size:12.5px;font-weight:800;margin:14px 0 -4px}
+.upg-details{margin:0 0 16px;border-radius:16px;border:1px solid rgba(20,184,166,.45);background:rgba(20,184,166,.06)}
+.upg-details>summary{cursor:pointer;list-style:none;padding:14px 18px;font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:space-between}
+.upg-details>summary::-webkit-details-marker{display:none}
+.upg-details>summary::after{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s;opacity:.7}
+.upg-details[open]>summary::after{transform:rotate(-135deg)}
+.upg-details>div{padding:0 18px 18px}
+@media(max-width:760px){.upg-periods{grid-template-columns:minmax(0,1fr)}.upg-vs{padding:2px 0}}
+</style>
+<script id="upg-core">
+(function(){
+'use strict';
+function pad(n){return n<10?'0'+n:''+n}
+function ymd(d){return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate())}
+function parse(k){return new Date(k+'T00:00:00Z')}
+function addDays(k,n){var d=parse(k);d.setUTCDate(d.getUTCDate()+n);return ymd(d)}
+function diffDays(a,b){return Math.round((parse(b)-parse(a))/864e5)}
+function shiftYear(k,n){var y=+k.slice(0,4)+n,m=+k.slice(5,7),dd=+k.slice(8,10);var d=new Date(Date.UTC(y,m-1,dd));if(d.getUTCMonth()!==m-1)d=new Date(Date.UTC(y,m,0));return ymd(d)}
+function monthRange(ym){var y=+ym.slice(0,4),m=+ym.slice(5,7);return [ym+'-01',ym+'-'+pad(new Date(Date.UTC(y,m,0)).getUTCDate())]}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+var NUM=function(v,d){return v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d})};
+var FMT={
+  money:function(v){return (v==null||!isFinite(v))?'—':NUM(v,2)+' ر.س'},
+  int:function(v){return (v==null||!isFinite(v))?'—':NUM(Math.round(v),0)},
+  dec:function(v){return (v==null||!isFinite(v))?'—':NUM(v,2)}
+};
+function growth(a,b){
+  if(!isFinite(a)||!isFinite(b))return null;
+  if(b===0)return a===0?null:'new';
+  return (a-b)/Math.abs(b)*100;
+}
+function gHtml(g,inverse,big){
+  if(g===null)return '<span class="upg-fl">—</span>';
+  if(g==='new')return '<span class="upg-fl">جديد</span>';
+  var up=g>0.0001,dn=g<-0.0001,good=inverse?dn:up,bad=inverse?up:dn;
+  var cls=good?'upg-up':bad?'upg-dn':'upg-fl';
+  var ar=up?'▲':dn?'▼':'■';
+  return '<span class="'+cls+'">'+ar+' '+(g>0?'+':'')+NUM(g,1)+'%</span>';
+}
+
+function create(cfg){
+  var st={aF:'',aT:'',bF:'',bT:'',init:false},chart=null;
+  function host(){return typeof cfg.host==='function'?cfg.host():cfg.host}
+
+  function defaults(rows){
+    var max='';
+    for(var i=0;i<rows.length;i++){var k=cfg.dayOf(rows[i]);if(k&&k>max)max=k}
+    st.init=true;
+    if(!max)return;
+    st.aF=max.slice(0,7)+'-01';st.aT=max;
+    st.bF=shiftYear(st.aF,-1);st.bT=shiftYear(st.aT,-1);
+  }
+  function bucket(rows,f,t){
+    var out=[];
+    for(var i=0;i<rows.length;i++){var k=cfg.dayOf(rows[i]);if(k&&k>=f&&k<=t)out.push(rows[i])}
+    return out;
+  }
+  function daily(rows,f,t){
+    var n=Math.min(diffDays(f,t)+1,400),arr=[];
+    for(var i=0;i<n;i++)arr.push(0);
+    rows.forEach(function(r){var k=cfg.dayOf(r),ix=diffDays(f,k);if(ix>=0&&ix<n)arr[ix]+=(cfg.dayNet(r)||0)});
+    return arr;
+  }
+  function compute(rows){
+    var ra=bucket(rows,st.aF,st.aT),rb=bucket(rows,st.bF,st.bT);
+    var ca=cfg.prepare?cfg.prepare(ra):ra,cb=cfg.prepare?cfg.prepare(rb):rb;
+    var list=cfg.metrics.map(function(m){
+      var a=m.get(ca,ra),b=m.get(cb,rb);
+      return {m:m,a:a,b:b,diff:(isFinite(a)&&isFinite(b))?a-b:null,g:growth(a,b)};
+    });
+    return {ra:ra,rb:rb,list:list};
+  }
+  function monthVal(f,t){
+    if(!f||!t)return '';
+    var ym=f.slice(0,7);
+    return (f===ym+'-01'&&t===monthRange(ym)[1])?ym:'';
+  }
+  function controls(){
+    function side(cls,title,k,f,t){
+      return '<div class="upg-p '+cls+'"><div class="upg-pt">'+title+'</div><div class="upg-pr">'
+        +'<label>شهر كامل</label><input type="month" data-k="'+k+'M" value="'+monthVal(f,t)+'">'
+        +'<label>من</label><input type="date" data-k="'+k+'F" value="'+f+'">'
+        +'<label>إلى</label><input type="date" data-k="'+k+'T" value="'+t+'"></div></div>';
+    }
+    return '<div class="upg"><div class="upg-head"><b>'+esc(cfg.title)+'</b><span class="upg-note">'+esc(cfg.note||'')+'</span></div>'
+      +'<div class="upg-periods">'
+      +side('a','الفترة (أ) — الحالية','a',st.aF,st.aT)
+      +'<div class="upg-vs">مقابل</div>'
+      +side('b','الفترة (ب) — فترة المقارنة','b',st.bF,st.bT)
+      +'</div>'
+      +'<div class="upg-actions">'
+      +'<button type="button" data-act="yoy">نفس الفترة من السنة الماضية</button>'
+      +'<button type="button" data-act="prev">الفترة السابقة بنفس الطول</button>'
+      +'<button type="button" data-act="csv">تصدير CSV</button>'
+      +'<button type="button" class="clr" data-act="clear">✕ إلغاء المقارنة</button>'
+      +'</div>';
+  }
+  function results(res){
+    var warn='';
+    if(!res.ra.length)warn+='<div class="upg-warn">لا توجد بيانات داخل الفترة (أ) — تأكد إن الملف يغطي هذه الفترة.</div>';
+    if(!res.rb.length)warn+='<div class="upg-warn">لا توجد بيانات داخل الفترة (ب) — تأكد إن الملف يغطي هذه الفترة (مثلاً بيانات السنة السابقة).</div>';
+    var hero=(cfg.hero||[]).map(function(k){return res.list.filter(function(x){return x.m.k===k})[0]}).filter(Boolean);
+    var tiles='<div class="upg-tiles">'+hero.map(function(x){
+      return '<div class="upg-tile"><div class="lb">'+esc(x.m.label)+'</div><div class="gv">'+gHtml(x.g,x.m.inverse)+'</div>'
+        +'<div class="sb">أ: '+FMT[x.m.fmt](x.a)+' &nbsp;|&nbsp; ب: '+FMT[x.m.fmt](x.b)+'</div></div>';
+    }).join('')+'</div>';
+    var rowsHtml=res.list.map(function(x){
+      var f=FMT[x.m.fmt],d=x.diff==null?'—':((x.diff>0?'+':'')+f(x.diff));
+      return '<tr><td>'+esc(x.m.label)+'</td><td class="n">'+f(x.a)+'</td><td class="n">'+f(x.b)+'</td><td>'+d+'</td><td class="n">'+gHtml(x.g,x.m.inverse)+'</td></tr>';
+    }).join('');
+    return warn+tiles
+      +'<div class="upg-tbl-wrap"><table><thead><tr><th>المؤشر</th><th>الفترة (أ)</th><th>الفترة (ب)</th><th>الفرق</th><th>النمو % (أ − ب) ÷ ب</th></tr></thead><tbody>'+rowsHtml+'</tbody></table></div>'
+      +'<div class="upg-chart-t">المبيعات اليومية — مقارنة اليوم بيوم (اليوم 1 = أول يوم في كل فترة)</div>'
+      +'<div class="upg-chart"><canvas id="'+cfg.id+'Ch"></canvas></div></div>';
+  }
+  function drawChart(res){
+    var el=document.getElementById(cfg.id+'Ch');
+    if(!el||!window.Chart)return;
+    var da=daily(res.ra,st.aF,st.aT),db=daily(res.rb,st.bF,st.bT),n=Math.max(da.length,db.length),labels=[];
+    for(var i=0;i<n;i++)labels.push(String(i+1));
+    chart=new Chart(el,{type:'line',data:{labels:labels,datasets:[
+      {label:'أ: '+st.aF+' → '+st.aT,data:da,borderColor:'#14b8a6',backgroundColor:'rgba(20,184,166,.15)',tension:.3,pointRadius:2,fill:true},
+      {label:'ب: '+st.bF+' → '+st.bT,data:db,borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,.1)',tension:.3,pointRadius:2,borderDash:[5,4],fill:false}
+    ]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+      plugins:{legend:{labels:{color:'#94a3b8'}}},
+      scales:{x:{ticks:{color:'#94a3b8'},title:{display:true,text:'رقم اليوم داخل الفترة',color:'#94a3b8'}},y:{ticks:{color:'#94a3b8'}}}}});
+  }
+  function csv(res){
+    var L=[['المؤشر','الفترة (أ) '+st.aF+' -> '+st.aT,'الفترة (ب) '+st.bF+' -> '+st.bT,'الفرق','النمو %']];
+    res.list.forEach(function(x){L.push([x.m.label,x.a,x.b,x.diff==null?'':x.diff,(x.g===null||x.g==='new')?'':x.g.toFixed(2)])});
+    var txt='\ufeff'+L.map(function(r){return r.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"'}).join(',')}).join('\r\n');
+    var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/csv;charset=utf-8'}));
+    a.download='period_comparison_'+st.aF+'_vs_'+st.bF+'.csv';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500);
+  }
+  function render(){
+    var h=host();if(!h)return;
+    if(chart){try{chart.destroy()}catch(e){}chart=null}
+    var rows=[];try{rows=cfg.getRows()||[]}catch(e){rows=[]}
+    if(!rows.length){h.innerHTML='<div class="upg"><div class="upg-empty">'+esc(cfg.empty||'ارفع ملف المبيعات أولاً')+'</div></div>';return}
+    if(!st.init)defaults(rows);
+    var ready=st.aF&&st.aT&&st.bF&&st.bT,res=null;
+    if(ready){
+      if(st.aF>st.aT){var x=st.aF;st.aF=st.aT;st.aT=x}
+      if(st.bF>st.bT){var y=st.bF;st.bF=st.bT;st.bT=y}
+      res=compute(rows);
+    }
+    h.innerHTML=controls()+(res?results(res):'<div class="upg-empty">اختر الفترتين (أ) و(ب) لعرض المقارنة والنمو.</div></div>');
+    if(res)drawChart(res);
+    h.querySelectorAll('input[data-k]').forEach(function(inp){
+      inp.addEventListener('change',function(){
+        var k=inp.dataset.k,side=k.charAt(0),kind=k.slice(1),v=inp.value;
+        if(kind==='M'){if(v){var r=monthRange(v);st[side+'F']=r[0];st[side+'T']=r[1]}}
+        else if(kind==='F'){st[side+'F']=v;if(v&&!st[side+'T'])st[side+'T']=v}
+        else{st[side+'T']=v;if(v&&!st[side+'F'])st[side+'F']=v}
+        render();
+      });
+    });
+    h.querySelectorAll('button[data-act]').forEach(function(b){
+      b.addEventListener('click',function(){
+        var a=b.dataset.act;
+        if(a==='yoy'){if(!st.aF||!st.aT)return;st.bF=shiftYear(st.aF,-1);st.bT=shiftYear(st.aT,-1)}
+        else if(a==='prev'){if(!st.aF||!st.aT)return;var len=diffDays(st.aF,st.aT)+1;st.bT=addDays(st.aF,-1);st.bF=addDays(st.bT,-(len-1))}
+        else if(a==='clear'){st.aF=st.aT=st.bF=st.bT='';st.init=true}
+        else if(a==='csv'){if(res)csv(res);return}
+        render();
+      });
+    });
+  }
+  return {render:render};
+}
+window.UPGrowth={create:create};
+
+/* ===== النسخة المستقلة في اللوحة الرئيسية ===== */
+function mountMain(){
+  var dash=document.getElementById('dashboard');
+  if(!dash||document.getElementById('upGrowthMain'))return;
+  var det=document.createElement('details');det.id='upGrowthMain';det.className='upg-details';
+  det.innerHTML='<summary>📈 مقارنة الفترات والنمو (Growth) — فترة مقابل فترة</summary><div id="upGrowthMainHost"></div>';
+  dash.insertBefore(det,dash.firstChild);
+  function rowsMain(){
+    var d=(typeof currentDataset!=='undefined')?currentDataset:null;
+    var rows=(d&&d.allRows)||[];
+    if((window.upBranch||window.upSheet)&&window.upBranchOk)rows=rows.filter(window.upBranchOk);
+    return rows;
+  }
+  function nrm(r){return r._norm||normalizeRow(r)}
+  var inst=create({
+    id:'upgM',host:function(){return document.getElementById('upGrowthMainHost')},
+    title:'مقارنة فترتين — اللوحة الرئيسية',
+    note:'مستقلة عن فلاتر اللوحة الرئيسية (الشهر / اليوم / الفترة)، وبتحترم صلاحية الفرع.',
+    getRows:rowsMain,
+    dayOf:function(r){var n=nrm(r);return n&&n.dateObj?n.dateObj.dayStr:''},
+    dayNet:function(r){var n=nrm(r);return n?n.net:0},
+    prepare:function(rows){return processRowsToSummary(rows)},
+    hero:['net','inv','apt'],
+    metrics:[
+      {k:'net',label:'صافي المبيعات',fmt:'money',get:function(c){return c.totalNetSales}},
+      {k:'inv',label:'عدد الفواتير',fmt:'int',get:function(c){return c.totalInvoices}},
+      {k:'qty',label:'إجمالي الوحدات',fmt:'int',get:function(c){return c.totalQuantity}},
+      {k:'apt',label:'متوسط الفاتورة (APT - كاش)',fmt:'money',get:function(c){return c.branchAPT}},
+      {k:'bsu',label:'متوسط الوحدات بالفاتورة (BSU - كاش)',fmt:'dec',get:function(c){return c.branchBSU}},
+      {k:'rsp',label:'متوسط سعر الوحدة (RSP - كاش)',fmt:'money',get:function(c){return c.branchRSP}},
+      {k:'days',label:'أيام النشاط',fmt:'int',get:function(c){return c.totalActiveDays}},
+      {k:'avgd',label:'متوسط المبيعات اليومي',fmt:'money',get:function(c){return c.totalActiveDays?c.totalNetSales/c.totalActiveDays:0}},
+      {k:'cash',label:'مبيعات الكاش',fmt:'money',get:function(c){return c.branchCashSales}},
+      {k:'was',label:'مبيعات وصفتي',fmt:'money',get:function(c){return c.branchWasfatySales}},
+      {k:'ins',label:'مبيعات التأمين',fmt:'money',get:function(c){return c.branchInsuranceSales}},
+      {k:'ret',label:'المرتجعات',fmt:'money',inverse:true,get:function(c){return Math.abs(c.totalReturns)}}
+    ]
+  });
+  det.addEventListener('toggle',function(){if(det.open)inst.render()});
+  window.upGrowthMainRefresh=function(){if(det.open)inst.render()};
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mountMain);else mountMain();
+})();
+</script>
+
 </body>
 </html>
