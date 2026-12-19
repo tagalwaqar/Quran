@@ -9338,5 +9338,66 @@ var tm=null;new MutationObserver(function(){clearTimeout(tm);tm=setTimeout(refre
 setInterval(refresh,1500);refresh();
 })();
 </script>
+<style>
+body[data-view="opex"] #dashboard,body[data-view="radar"] #dashboard,body[data-view="feedback"] #dashboard,body[data-view="opex"] #filterBar,body[data-view="radar"] #filterBar,body[data-view="feedback"] #filterBar,body[data-view="opex"] #welcomeScreen,body[data-view="radar"] #welcomeScreen,body[data-view="feedback"] #welcomeScreen,body[data-view="opex"] header.topbar,body[data-view="radar"] header.topbar,body[data-view="feedback"] header.topbar,body[data-view="opex"] #toTop,body[data-view="radar"] #toTop,body[data-view="feedback"] #toTop{display:none!important}
+#viewBack{position:sticky;top:0;z-index:300;display:flex;align-items:center;gap:14px;padding:10px 16px;background:var(--bg-card);border-bottom:1px solid var(--border)}#viewBack[hidden]{display:none}#viewBack button{font:700 13px Cairo,sans-serif;padding:8px 14px;border-radius:8px;border:1px solid var(--border);background:var(--bg-main);color:var(--text-white);cursor:pointer}#viewBack b{font-size:14px;color:var(--text-white)}
+#dhSec{margin:0 0 20px}#dhSec h4{font-size:13px;margin:16px 0 6px;color:var(--text-light)}.dhNote{font-size:12px;color:var(--text-gray);margin:6px 0}.dhBar{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.dhBar button{font:600 12px Cairo,sans-serif;padding:6px 12px;border-radius:99px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-light);cursor:pointer}.dhBar button.on{background:var(--accent);color:#fff;border-color:var(--accent)}#dhSum{font-size:13px;margin:8px 0;line-height:1.9}
+.dhChart{display:flex;align-items:flex-end;gap:5px;height:190px;padding-top:6px}.dhScroll{overflow-x:auto;touch-action:pan-y;user-select:none;padding-bottom:4px}.dhCol{flex:1 1 0;min-width:30px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px;cursor:pointer;opacity:.38;font-size:10px}.dhCol.on{opacity:1}#dhHr .dhCol{cursor:default;min-width:0}.dhCol i{display:block;width:100%;background:var(--accent);border-radius:5px 5px 0 0}.dhVal{font-size:10px;color:var(--text-gray);white-space:nowrap}.dhLab{font-size:11px;color:var(--text-light)}.dhCol small{font-size:9px;color:var(--text-dim)}
+</style>
+<script>
+(function(){
+var host=document.getElementById('categoryDivisionSection'),grid=document.getElementById('pharmGrid');if(!host||!grid)return;
+var esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),n=v=>Math.round(v).toLocaleString('en-US');
+var ORDER=[6,0,1,2,3,4,5],NAMES=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+var selWd=new Set(),selDt=new Set(),mode='total',rows=[],drag=null;
+var sec=document.createElement('section');sec.id='dhSec';sec.className='chart-card';
+sec.innerHTML='<div class="section-title"><h3>المبيعات حسب اليوم والساعة</h3></div><p class="dhNote">اضغط على يوم من أيام الأسبوع لتحديده، ثم اضغط أو اسحب على تواريخ لتفصيلها بالساعة.</p><div class="dhBar"><button type="button" data-m="total" class="on">الإجمالي</button><button type="button" data-m="avg">المتوسط</button><button type="button" data-clear="1">مسح التحديد</button></div><div id="dhSum"></div><h4>أيام الأسبوع</h4><div id="dhWd" class="dhChart"></div><h4>كل يوم لوحده</h4><div id="dhDt" class="dhChart dhScroll"></div><h4>بالساعة</h4><div id="dhHr" class="dhChart"></div>';
+host.before(sec);
+var $=i=>sec.querySelector('#'+i);
+function bars(el,items,opt){var mx=Math.max(1,...items.map(i=>i.v));
+ el.innerHTML=items.map(i=>'<div class="dhCol'+(i.on?' on':'')+'" '+(i.attr||'')+' title="'+esc(i.t)+'"><span class="dhVal">'+(opt.val?n(i.v):'')+'</span><i style="height:'+Math.max(2,Math.max(0,i.v)/mx*100)+'%"></i><span class="dhLab">'+esc(i.l)+'</span>'+(i.s?'<small>'+esc(i.s)+'</small>':'')+'</div>').join('')}
+function draw(){
+ var d;try{d=getFilteredData()}catch(e){return}
+ rows=((d&&d.upRows)||[]).map(r=>{var x=normalizeRow(r);return x.dateObj&&x.dateObj.dayStr?{d:x.dateObj.dayStr,h:x.hour,v:+x.net||0}:null}).filter(Boolean);
+ rows.forEach(r=>{r.w=new Date(r.d+'T00:00:00Z').getUTCDay()});
+ sec.style.display=rows.length?'':'none';if(!rows.length)return;
+ var days=new Set(rows.map(r=>r.d)),inWd=r=>!selWd.size||selWd.has(r.w);
+ [...selDt].forEach(x=>{if(!days.has(x))selDt.delete(x)});
+ var tot={},cnt={};rows.forEach(r=>{tot[r.w]=(tot[r.w]||0)+r.v});
+ days.forEach(x=>{var w=new Date(x+'T00:00:00Z').getUTCDay();cnt[w]=(cnt[w]||0)+1});
+ bars($('dhWd'),ORDER.map(w=>({v:mode==='avg'?(cnt[w]?(tot[w]||0)/cnt[w]:0):(tot[w]||0),l:NAMES[w],s:(cnt[w]||0)+' يوم',on:!selWd.size||selWd.has(w),attr:'data-w="'+w+'"',t:NAMES[w]+': '+n(tot[w]||0)+' ريال، '+(cnt[w]||0)+' يوم، المتوسط '+n(cnt[w]?(tot[w]||0)/cnt[w]:0)})),{val:1});
+ var bd={};rows.filter(inWd).forEach(r=>{bd[r.d]=(bd[r.d]||0)+r.v});
+ var dl=Object.keys(bd).sort();
+ bars($('dhDt'),dl.map(x=>({v:bd[x],l:x.slice(8),s:NAMES[new Date(x+'T00:00:00Z').getUTCDay()].slice(0,3),on:selDt.has(x),attr:'data-d="'+x+'"',t:x+': '+n(bd[x])+' ريال'})),{val:dl.length<=20});
+ var scope=rows.filter(r=>selDt.size?selDt.has(r.d):inWd(r)),sd=new Set(scope.map(r=>r.d)),hr=new Array(24).fill(0),unk=0;
+ scope.forEach(r=>{if(r.h==null||r.h<0||r.h>23)unk+=r.v;else hr[r.h]+=r.v});
+ var div=mode==='avg'?Math.max(1,sd.size):1,pk=hr.indexOf(Math.max(...hr)),sum=scope.reduce((a,r)=>a+r.v,0);
+ bars($('dhHr'),hr.map((v,h)=>({v:v/div,l:h+'',on:true,t:h+':00 — '+n(v/div)+' ريال'})),{val:0});
+ $('dhSum').innerHTML='<b>'+sd.size+'</b> يوم · إجمالي <b>'+n(sum)+'</b> ريال · متوسط اليوم <b>'+n(sd.size?sum/sd.size:0)+'</b>'+(Math.max(...hr)>0?' · أعلى ساعة <b>'+pk+':00</b>':' · لا توجد بيانات وقت في الملف')+(unk?' · '+n(unk)+' ريال بدون وقت':'')+(selDt.size?' · محدد: تواريخ':selWd.size?' · محدد: أيام أسبوع':'');
+}
+sec.addEventListener('click',e=>{var b=e.target.closest('button'),c=e.target.closest('[data-w]');
+ if(b&&b.dataset.m){mode=b.dataset.m;sec.querySelectorAll('[data-m]').forEach(x=>x.classList.toggle('on',x===b));draw()}
+ else if(b&&b.dataset.clear){selWd.clear();selDt.clear();draw()}
+ else if(c){var w=+c.dataset.w;selWd.has(w)?selWd.delete(w):selWd.add(w);selDt.clear();draw()}});
+var dt=$('dhDt');
+function hit(e){var t=document.elementFromPoint(e.clientX,e.clientY),c=t&&t.closest&&t.closest('[data-d]');if(c&&dt.contains(c)){var x=c.dataset.d;if(drag==='add')selDt.add(x);else selDt.delete(x);return true}}
+dt.addEventListener('pointerdown',e=>{var c=e.target.closest('[data-d]');if(!c)return;drag=selDt.has(c.dataset.d)?'del':'add';hit(e);draw()});
+dt.addEventListener('pointermove',e=>{if(drag&&hit(e))draw()});
+addEventListener('pointerup',()=>{drag=null});
+new MutationObserver(draw).observe(grid,{childList:true});draw();
+})();
+</script>
+<script>
+(function(){
+var VIEWS={opex:'التميز التشغيلي OPEX',radar:'SALES RADAR',feedback:'تقييمات العملاء'};
+var orig=window.switchMainView;if(typeof orig!=='function')return;
+var bar=document.createElement('div');bar.id='viewBack';bar.hidden=true;bar.innerHTML='<button type="button">→ رجوع للداشبورد الرئيسي</button><b></b>';document.body.appendChild(bar);
+bar.querySelector('button').onclick=function(){window.switchMainView('dashboard');scrollTo(0,0)};
+window.switchMainView=function(v){
+ var other=!!VIEWS[v];document.body.dataset.view=other?v:'dashboard';bar.hidden=!other;bar.querySelector('b').textContent=other?VIEWS[v]:'';
+ var r=orig.apply(this,arguments);if(other)scrollTo(0,0);return r};
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!bar.hidden&&!document.querySelector('.overlay.show,#targetAdminModal.show'))bar.querySelector('button').click()});
+})();
+</script>
 </body>
 </html>
