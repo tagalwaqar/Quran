@@ -8307,8 +8307,8 @@ function ox_renderCompare(){
     var sv=function(a){return ox_sum(a.map(function(r){return ox_gn(r,'ItemsNetPrice');}));};
     ox_cmp=window.UPGrowth.create({
       id:'upgO',host:function(){return document.getElementById('p-compare');},
-      title:'مقارنة فترتين والنمو — التميز التشغيلي',
-      note:'بتتجاهل فلتر التاريخ/الشهر/الربع في الأعلى، وبتحترم فلتر الفرع ونوع الفاتورة.',
+      title:'مقارنة فترتين والنمو — التميز التشغيلي',titleEn:'Two-period comparison & growth — Operational Excellence',
+      note:'بتتجاهل فلتر التاريخ/الشهر/الربع في الأعلى، وبتحترم فلتر الفرع ونوع الفاتورة.',noteEn:'Ignores the date / month / quarter filters above; respects the branch and invoice-type filters.',
       getRows:ox_cmpRows,
       dayOf:function(r){return ox_dateKey(ox_gv(r,'InvoiceDate'));},
       dayNet:function(r){return String(ox_gv(r,'InvoiceType')||'').toLowerCase()==='return'?-Math.abs(ox_gn(r,'ItemsNetPrice')):ox_gn(r,'ItemsNetPrice');},
@@ -8323,20 +8323,20 @@ function ox_renderCompare(){
       },
       hero:['net','inv','apt'],
       metrics:[
-        {k:'gross',label:'إجمالي المبيعات',fmt:'money',get:function(c){return c.s;}},
-        {k:'ret',label:'المرتجعات',fmt:'money',inverse:true,get:function(c){return c.ret;}},
-        {k:'net',label:'صافي المبيعات (بعد المرتجعات)',fmt:'money',get:function(c){return c.net;}},
-        {k:'inv',label:'عدد الفواتير',fmt:'int',get:function(c){return c.inv;}},
-        {k:'qty',label:'إجمالي الوحدات',fmt:'int',get:function(c){return c.qty;}},
-        {k:'apt',label:'متوسط الفاتورة (APT - كاش)',fmt:'money',get:function(c){return c.cm.apt;}},
-        {k:'bsu',label:'متوسط الوحدات بالفاتورة (BSU - كاش)',fmt:'dec',get:function(c){return c.cm.bsu;}},
-        {k:'rsp',label:'متوسط سعر الوحدة (RSP - كاش)',fmt:'money',get:function(c){return c.rsp;}},
-        {k:'days',label:'أيام النشاط',fmt:'int',get:function(c){return c.days;}},
-        {k:'avgd',label:'متوسط المبيعات اليومي',fmt:'money',get:function(c){return c.days?c.s/c.days:0;}},
-        {k:'cash',label:'مبيعات الكاش',fmt:'money',get:function(c){return c.cash;}},
-        {k:'was',label:'مبيعات وصفتي',fmt:'money',get:function(c){return c.was;}},
-        {k:'ins',label:'مبيعات التأمين',fmt:'money',get:function(c){return c.ins;}},
-        {k:'onl',label:'مبيعات أونلاين',fmt:'money',get:function(c){return c.onl;}}
+        {k:'gross',label:'إجمالي المبيعات',en:'Gross sales',fmt:'money',get:function(c){return c.s;}},
+        {k:'ret',label:'المرتجعات',en:'Returns',fmt:'money',inverse:true,get:function(c){return c.ret;}},
+        {k:'net',label:'صافي المبيعات (بعد المرتجعات)',en:'Net sales (after returns)',fmt:'money',get:function(c){return c.net;}},
+        {k:'inv',label:'عدد الفواتير',en:'Invoice count',fmt:'int',get:function(c){return c.inv;}},
+        {k:'qty',label:'إجمالي الوحدات',en:'Total units',fmt:'int',get:function(c){return c.qty;}},
+        {k:'apt',label:'متوسط الفاتورة (APT - كاش)',en:'Avg invoice (APT - cash)',fmt:'money',get:function(c){return c.cm.apt;}},
+        {k:'bsu',label:'متوسط الوحدات بالفاتورة (BSU - كاش)',en:'Avg units per invoice (BSU - cash)',fmt:'dec',get:function(c){return c.cm.bsu;}},
+        {k:'rsp',label:'متوسط سعر الوحدة (RSP - كاش)',en:'Avg unit price (RSP - cash)',fmt:'money',get:function(c){return c.rsp;}},
+        {k:'days',label:'أيام النشاط',en:'Active days',fmt:'int',get:function(c){return c.days;}},
+        {k:'avgd',label:'متوسط المبيعات اليومي',en:'Average daily sales',fmt:'money',get:function(c){return c.days?c.s/c.days:0;}},
+        {k:'cash',label:'مبيعات الكاش',en:'Cash sales',fmt:'money',get:function(c){return c.cash;}},
+        {k:'was',label:'مبيعات وصفتي',en:'Wasfaty sales',fmt:'money',get:function(c){return c.was;}},
+        {k:'ins',label:'مبيعات التأمين',en:'Insurance sales',fmt:'money',get:function(c){return c.ins;}},
+        {k:'onl',label:'مبيعات أونلاين',en:'Online sales',fmt:'money',get:function(c){return c.onl;}}
       ]
     });
   }
@@ -9614,6 +9614,31 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!bar.hidden
 <script id="upg-core">
 (function(){
 'use strict';
+/* ===== مقارنة الفترات والنمو — نسخة سريعة + ثنائية اللغة ===== */
+function isEn(){return document.documentElement.lang==='en'}
+var TXT={
+ ar:{pA:'الفترة (أ) — الحالية',pB:'الفترة (ب) — فترة المقارنة',vs:'مقابل',month:'شهر كامل',from:'من',to:'إلى',
+  yoy:'نفس الفترة من السنة الماضية',prev:'الفترة السابقة بنفس الطول',csv:'تصدير CSV',clear:'✕ إلغاء المقارنة',
+  ind:'المؤشر',ca:'الفترة (أ)',cb:'الفترة (ب)',diff:'الفرق',gr:'النمو % (أ − ب) ÷ ب',nw:'جديد',cur:'ر.س',
+  noA:'لا توجد بيانات داخل الفترة (أ) — تأكد إن الملف يغطي هذه الفترة.',
+  noB:'لا توجد بيانات داخل الفترة (ب) — تأكد إن الملف يغطي هذه الفترة (مثلاً بيانات السنة السابقة).',
+  pick:'اختر الفترتين (أ) و(ب) لعرض المقارنة والنمو.',empty:'ارفع ملف المبيعات أولاً',calc:'⏳ جاري حساب المقارنة…',
+  wdT:'المبيعات حسب أيام الأسبوع — مقارنة الفترتين (7 أيام فقط)',wdY:'إجمالي المبيعات',wdAvg:'متوسط/يوم',
+  dayT:'📋 جدول المبيعات يوم بيوم — اضغط للفتح',dayCsv:'تصدير الجدول اليومي CSV',dn:'#',dt:'التاريخ',sl:'المبيعات',
+  cap:'تم عرض أول 400 يوم فقط.',wd:['السبت','الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة'],
+  A:'أ',B:'ب',sub:'أ',subB:'ب'},
+ en:{pA:'Period (A) — Current',pB:'Period (B) — Comparison',vs:'vs',month:'Full month',from:'From',to:'To',
+  yoy:'Same period last year',prev:'Previous period (same length)',csv:'Export CSV',clear:'✕ Clear comparison',
+  ind:'Metric',ca:'Period (A)',cb:'Period (B)',diff:'Difference',gr:'Growth % (A − B) ÷ B',nw:'New',cur:'SAR',
+  noA:'No data inside Period (A) — make sure the file covers this period.',
+  noB:'No data inside Period (B) — make sure the file covers this period (e.g. last year’s data).',
+  pick:'Pick Period (A) and Period (B) to see the comparison and growth.',empty:'Upload the sales file first',calc:'⏳ Calculating comparison…',
+  wdT:'Sales by day of week — both periods (7 days only)',wdY:'Total sales',wdAvg:'Avg/day',
+  dayT:'📋 Day-by-day sales table — click to open',dayCsv:'Export daily table CSV',dn:'#',dt:'Date',sl:'Sales',
+  cap:'Showing the first 400 days only.',wd:['Saturday','Sunday','Monday','Tuesday','Wednesday','Thursday','Friday'],
+  A:'A',B:'B'}
+};
+function T(){return TXT[isEn()?'en':'ar']}
 function pad(n){return n<10?'0'+n:''+n}
 function ymd(d){return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate())}
 function parse(k){return new Date(k+'T00:00:00Z')}
@@ -9624,200 +9649,458 @@ function monthRange(ym){var y=+ym.slice(0,4),m=+ym.slice(5,7);return [ym+'-01',y
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 var NUM=function(v,d){return v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d})};
 var FMT={
-  money:function(v){return (v==null||!isFinite(v))?'—':NUM(v,2)+' ر.س'},
-  int:function(v){return (v==null||!isFinite(v))?'—':NUM(Math.round(v),0)},
-  dec:function(v){return (v==null||!isFinite(v))?'—':NUM(v,2)}
+ money:function(v){return (v==null||!isFinite(v))?'—':NUM(v,2)+' '+T().cur},
+ int:function(v){return (v==null||!isFinite(v))?'—':NUM(Math.round(v),0)},
+ dec:function(v){return (v==null||!isFinite(v))?'—':NUM(v,2)}
 };
 function growth(a,b){
-  if(!isFinite(a)||!isFinite(b))return null;
-  if(b===0)return a===0?null:'new';
-  return (a-b)/Math.abs(b)*100;
+ if(!isFinite(a)||!isFinite(b))return null;
+ if(b===0)return a===0?null:'new';
+ return (a-b)/Math.abs(b)*100;
 }
-function gHtml(g,inverse,big){
-  if(g===null)return '<span class="upg-fl">—</span>';
-  if(g==='new')return '<span class="upg-fl">جديد</span>';
-  var up=g>0.0001,dn=g<-0.0001,good=inverse?dn:up,bad=inverse?up:dn;
-  var cls=good?'upg-up':bad?'upg-dn':'upg-fl';
-  var ar=up?'▲':dn?'▼':'■';
-  return '<span class="'+cls+'">'+ar+' '+(g>0?'+':'')+NUM(g,1)+'%</span>';
+function gHtml(g,inverse){
+ if(g===null)return '<span class="upg-fl">—</span>';
+ if(g==='new')return '<span class="upg-fl">'+T().nw+'</span>';
+ var up=g>0.0001,dn=g<-0.0001,good=inverse?dn:up,bad=inverse?up:dn;
+ var cls=good?'upg-up':bad?'upg-dn':'upg-fl';
+ var ar=up?'▲':dn?'▼':'■';
+ return '<span class="'+cls+'">'+ar+' '+(g>0?'+':'')+NUM(g,1)+'%</span>';
 }
+function lbl(m){return (isEn()&&m.en)?m.en:m.label}
+
+var registry=[];
+var st0=document.createElement('style');
+st0.textContent='.upg-loading{padding:28px;text-align:center;font-weight:700;opacity:.8}'
+ +'.upg-dayd{margin-top:16px;border:1px solid rgba(127,140,190,.3);border-radius:12px;background:rgba(127,140,190,.05)}'
+ +'.upg-dayd>summary{cursor:pointer;padding:12px 16px;font-weight:800;font-size:13.5px}'
+ +'.upg-dayd .upg-dbody{padding:0 14px 14px;max-height:480px;overflow:auto}'
+ +'.upg-dayd table{width:100%;border-collapse:collapse;font-size:12.5px}'
+ +'.upg-dayd th,.upg-dayd td{padding:6px 10px;border-bottom:1px solid rgba(127,140,190,.18);text-align:start;white-space:nowrap}'
+ +'.upg-dayd th{position:sticky;top:0;background:rgba(30,41,59,.96);color:#e2e8f0}'
+ +'.upg-dayd .n{font-variant-numeric:tabular-nums}'
+ +'.upg-wdnote{font-size:11.5px;opacity:.75;margin:6px 2px 0}';
+document.head.appendChild(st0);
 
 function create(cfg){
-  var st={aF:'',aT:'',bF:'',bT:'',init:false},chart=null;
-  function host(){return typeof cfg.host==='function'?cfg.host():cfg.host}
-
-  function defaults(rows){
-    var max='';
-    for(var i=0;i<rows.length;i++){var k=cfg.dayOf(rows[i]);if(k&&k>max)max=k}
-    st.init=true;
-    if(!max)return;
-    st.aF=max.slice(0,7)+'-01';st.aT=max;
-    st.bF=shiftYear(st.aF,-1);st.bT=shiftYear(st.aT,-1);
+ var st={aF:'',aT:'',bF:'',bT:'',init:false},chart=null,token=0,cache=null;
+ function host(){return typeof cfg.host==='function'?cfg.host():cfg.host}
+ function defaults(rows){
+  var max='';
+  for(var i=0;i<rows.length;i++){var k=cfg.dayOf(rows[i]);if(k&&k>max)max=k}
+  st.init=true;if(!max)return;
+  st.aF=max.slice(0,7)+'-01';st.aT=max;st.bF=shiftYear(st.aF,-1);st.bT=shiftYear(st.aT,-1);
+ }
+ /* مرور واحد فقط على كل الصفوف: يفرز الفترتين ويجمّع المبيعات اليومية */
+ function compute(rows){
+  var ra=[],rb=[],dA={},dB={},aF=st.aF,aT=st.aT,bF=st.bF,bT=st.bT;
+  for(var i=0;i<rows.length;i++){
+   var r=rows[i],k=cfg.dayOf(r);if(!k)continue;
+   var inA=(k>=aF&&k<=aT),inB=(k>=bF&&k<=bT);
+   if(!inA&&!inB)continue;
+   var v=cfg.dayNet(r)||0;
+   if(inA){ra.push(r);dA[k]=(dA[k]||0)+v}
+   if(inB){rb.push(r);dB[k]=(dB[k]||0)+v}
   }
-  function bucket(rows,f,t){
-    var out=[];
-    for(var i=0;i<rows.length;i++){var k=cfg.dayOf(rows[i]);if(k&&k>=f&&k<=t)out.push(rows[i])}
-    return out;
+  var ca=cfg.prepare?cfg.prepare(ra):ra,cb=cfg.prepare?cfg.prepare(rb):rb;
+  var list=cfg.metrics.map(function(m){
+   var a=m.get(ca,ra),b=m.get(cb,rb);
+   return {m:m,a:a,b:b,diff:(isFinite(a)&&isFinite(b))?a-b:null,g:growth(a,b)};
+  });
+  return {ra:ra,rb:rb,list:list,dA:dA,dB:dB};
+ }
+ /* تجميع حسب أيام الأسبوع (السبت أول يوم): 7 قيم فقط */
+ function weekdays(dm){
+  var tot=[0,0,0,0,0,0,0],cnt=[0,0,0,0,0,0,0];
+  for(var k in dm){if(!dm.hasOwnProperty(k))continue;var w=(parse(k).getUTCDay()+1)%7;tot[w]+=dm[k];cnt[w]++}
+  return {tot:tot,cnt:cnt};
+ }
+ function monthVal(f,t){if(!f||!t)return '';var ym=f.slice(0,7);return (f===ym+'-01'&&t===monthRange(ym)[1])?ym:''}
+ function controls(){
+  var t=T();
+  function side(cls,title,k,f,tt){
+   return '<div class="upg-p '+cls+'"><div class="upg-pt">'+title+'</div><div class="upg-pr">'
+    +'<label>'+t.month+'</label><input type="month" data-k="'+k+'M" value="'+monthVal(f,tt)+'">'
+    +'<label>'+t.from+'</label><input type="date" data-k="'+k+'F" value="'+f+'">'
+    +'<label>'+t.to+'</label><input type="date" data-k="'+k+'T" value="'+tt+'"></div></div>';
   }
-  function daily(rows,f,t){
-    var n=Math.min(diffDays(f,t)+1,400),arr=[];
-    for(var i=0;i<n;i++)arr.push(0);
-    rows.forEach(function(r){var k=cfg.dayOf(r),ix=diffDays(f,k);if(ix>=0&&ix<n)arr[ix]+=(cfg.dayNet(r)||0)});
-    return arr;
+  return '<div class="upg"><div class="upg-head"><b>'+esc(isEn()&&cfg.titleEn?cfg.titleEn:cfg.title)+'</b><span class="upg-note">'+esc((isEn()&&cfg.noteEn?cfg.noteEn:cfg.note)||'')+'</span></div>'
+   +'<div class="upg-periods">'+side('a',t.pA,'a',st.aF,st.aT)+'<div class="upg-vs">'+t.vs+'</div>'+side('b',t.pB,'b',st.bF,st.bT)+'</div>'
+   +'<div class="upg-actions"><button type="button" data-act="yoy">'+t.yoy+'</button>'
+   +'<button type="button" data-act="prev">'+t.prev+'</button>'
+   +'<button type="button" data-act="csv">'+t.csv+'</button>'
+   +'<button type="button" class="clr" data-act="clear">'+t.clear+'</button></div>'
+   +'<div id="'+cfg.id+'Res"></div></div>';
+ }
+ function results(res){
+  var t=T(),warn='';
+  if(!res.ra.length)warn+='<div class="upg-warn">'+t.noA+'</div>';
+  if(!res.rb.length)warn+='<div class="upg-warn">'+t.noB+'</div>';
+  var hero=(cfg.hero||[]).map(function(k){return res.list.filter(function(x){return x.m.k===k})[0]}).filter(Boolean);
+  var tiles='<div class="upg-tiles">'+hero.map(function(x){
+   return '<div class="upg-tile"><div class="lb">'+esc(lbl(x.m))+'</div><div class="gv">'+gHtml(x.g,x.m.inverse)+'</div>'
+    +'<div class="sb">'+t.A+': '+FMT[x.m.fmt](x.a)+' &nbsp;|&nbsp; '+t.B+': '+FMT[x.m.fmt](x.b)+'</div></div>';
+  }).join('')+'</div>';
+  var rowsHtml=res.list.map(function(x){
+   var f=FMT[x.m.fmt],d=x.diff==null?'—':((x.diff>0?'+':'')+f(x.diff));
+   return '<tr><td>'+esc(lbl(x.m))+'</td><td class="n">'+f(x.a)+'</td><td class="n">'+f(x.b)+'</td><td>'+d+'</td><td class="n">'+gHtml(x.g,x.m.inverse)+'</td></tr>';
+  }).join('');
+  return warn+tiles
+   +'<div class="upg-tbl-wrap"><table><thead><tr><th>'+t.ind+'</th><th>'+t.ca+'</th><th>'+t.cb+'</th><th>'+t.diff+'</th><th>'+t.gr+'</th></tr></thead><tbody>'+rowsHtml+'</tbody></table></div>'
+   +'<div class="upg-chart-t">'+t.wdT+'</div>'
+   +'<div class="upg-chart"><canvas id="'+cfg.id+'Ch"></canvas></div>'
+   +'<details class="upg-dayd" id="'+cfg.id+'Day"><summary>'+t.dayT+'</summary><div class="upg-dbody" id="'+cfg.id+'DayBody"></div></details>';
+ }
+ function drawChart(res){
+  var el=document.getElementById(cfg.id+'Ch');
+  if(!el||!window.Chart)return;
+  if(chart){try{chart.destroy()}catch(e){}chart=null}
+  var t=T(),wa=weekdays(res.dA),wb=weekdays(res.dB);
+  function avg(w){return w.tot.map(function(v,i){return w.cnt[i]?v/w.cnt[i]:0})}
+  var aa=avg(wa),ab=avg(wb);
+  chart=new Chart(el,{type:'bar',data:{labels:t.wd,datasets:[
+   {label:t.A+': '+st.aF+' → '+st.aT,data:wa.tot,backgroundColor:'rgba(20,184,166,.8)',borderRadius:6},
+   {label:t.B+': '+st.bF+' → '+st.bT,data:wb.tot,backgroundColor:'rgba(245,158,11,.75)',borderRadius:6}
+  ]},options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},
+   plugins:{legend:{labels:{color:'#94a3b8'}},
+    tooltip:{callbacks:{label:function(c){var av=c.datasetIndex?ab[c.dataIndex]:aa[c.dataIndex];return ' '+c.dataset.label.split(':')[0]+': '+NUM(c.parsed.y,2)+' ('+t.wdAvg+': '+NUM(av,2)+')'}}}},
+   scales:{x:{ticks:{color:'#94a3b8'}},y:{beginAtZero:true,ticks:{color:'#94a3b8'},title:{display:true,text:t.wdY,color:'#94a3b8'}}}}});
+ }
+ /* الجدول اليومي: بيتبني فقط عند الفتح */
+ function dayRows(res){
+  var nA=Math.min(diffDays(st.aF,st.aT)+1,400),nB=Math.min(diffDays(st.bF,st.bT)+1,400),n=Math.max(nA,nB),out=[];
+  for(var i=0;i<n;i++){
+   var da=i<nA?addDays(st.aF,i):'',db=i<nB?addDays(st.bF,i):'';
+   var va=da?(res.dA[da]||0):null,vb=db?(res.dB[db]||0):null;
+   out.push([i+1,da,va,db,vb]);
   }
-  function compute(rows){
-    var ra=bucket(rows,st.aF,st.aT),rb=bucket(rows,st.bF,st.bT);
-    var ca=cfg.prepare?cfg.prepare(ra):ra,cb=cfg.prepare?cfg.prepare(rb):rb;
-    var list=cfg.metrics.map(function(m){
-      var a=m.get(ca,ra),b=m.get(cb,rb);
-      return {m:m,a:a,b:b,diff:(isFinite(a)&&isFinite(b))?a-b:null,g:growth(a,b)};
-    });
-    return {ra:ra,rb:rb,list:list};
+  return {rows:out,capped:(diffDays(st.aF,st.aT)+1>400)||(diffDays(st.bF,st.bT)+1>400)};
+ }
+ function fillDay(res){
+  var body=document.getElementById(cfg.id+'DayBody');if(!body||body.getAttribute('data-done')===String(token))return;
+  var t=T(),d=dayRows(res);
+  body.innerHTML='<div style="margin:8px 0"><button type="button" class="upg-dcsv" style="padding:6px 12px;border-radius:8px;cursor:pointer">'+t.dayCsv+'</button></div>'
+   +'<table><thead><tr><th>'+t.dn+'</th><th>'+t.dt+' ('+t.A+')</th><th>'+t.sl+' ('+t.A+')</th><th>'+t.dt+' ('+t.B+')</th><th>'+t.sl+' ('+t.B+')</th><th>'+t.gr.split(' (')[0]+'</th></tr></thead><tbody>'
+   +d.rows.map(function(r){var g=(r[2]!=null&&r[4]!=null)?gHtml(growth(r[2],r[4])):'';
+     return '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td class="n">'+(r[2]==null?'':NUM(r[2],2))+'</td><td>'+r[3]+'</td><td class="n">'+(r[4]==null?'':NUM(r[4],2))+'</td><td>'+g+'</td></tr>'}).join('')
+   +'</tbody></table>'+(d.capped?'<div class="upg-wdnote">'+t.cap+'</div>':'');
+  body.setAttribute('data-done',String(token));
+  var b=body.querySelector('.upg-dcsv');if(b)b.onclick=function(){
+   download([[t.dn,t.dt+' '+t.A,t.sl+' '+t.A,t.dt+' '+t.B,t.sl+' '+t.B]].concat(d.rows.map(function(r){return [r[0],r[1],r[2]==null?'':r[2],r[3],r[4]==null?'':r[4]]})),'daily_sales_'+st.aF+'_vs_'+st.bF+'.csv');
+  };
+ }
+ function download(L,name){
+  var txt='\ufeff'+L.map(function(r){return r.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"'}).join(',')}).join('\r\n');
+  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/csv;charset=utf-8'}));
+  a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500);
+ }
+ function csv(res){
+  var t=T(),L=[[t.ind,t.ca+' '+st.aF+' -> '+st.aT,t.cb+' '+st.bF+' -> '+st.bT,t.diff,t.gr]];
+  res.list.forEach(function(x){L.push([lbl(x.m),x.a,x.b,x.diff==null?'':x.diff,(x.g===null||x.g==='new')?'':x.g.toFixed(2)])});
+  download(L,'period_comparison_'+st.aF+'_vs_'+st.bF+'.csv');
+ }
+ function paint(res){
+  var box=document.getElementById(cfg.id+'Res');if(!box)return;
+  box.innerHTML=results(res);
+  drawChart(res);
+  var det=document.getElementById(cfg.id+'Day');
+  if(det){det.addEventListener('toggle',function(){if(det.open)fillDay(res)})}
+ }
+ function render(){
+  var h=host();if(!h)return;
+  var t=T();
+  if(chart){try{chart.destroy()}catch(e){}chart=null}
+  var rows=[];try{rows=cfg.getRows()||[]}catch(e){rows=[]}
+  if(!rows.length){h.innerHTML='<div class="upg"><div class="upg-empty">'+esc(isEn()&&cfg.emptyEn?cfg.emptyEn:(cfg.empty&&!isEn()?cfg.empty:t.empty))+'</div></div>';return}
+  if(!st.init)defaults(rows);
+  var ready=st.aF&&st.aT&&st.bF&&st.bT;
+  if(ready){
+   if(st.aF>st.aT){var x=st.aF;st.aF=st.aT;st.aT=x}
+   if(st.bF>st.bT){var y=st.bF;st.bF=st.bT;st.bT=y}
   }
-  function monthVal(f,t){
-    if(!f||!t)return '';
-    var ym=f.slice(0,7);
-    return (f===ym+'-01'&&t===monthRange(ym)[1])?ym:'';
-  }
-  function controls(){
-    function side(cls,title,k,f,t){
-      return '<div class="upg-p '+cls+'"><div class="upg-pt">'+title+'</div><div class="upg-pr">'
-        +'<label>شهر كامل</label><input type="month" data-k="'+k+'M" value="'+monthVal(f,t)+'">'
-        +'<label>من</label><input type="date" data-k="'+k+'F" value="'+f+'">'
-        +'<label>إلى</label><input type="date" data-k="'+k+'T" value="'+t+'"></div></div>';
-    }
-    return '<div class="upg"><div class="upg-head"><b>'+esc(cfg.title)+'</b><span class="upg-note">'+esc(cfg.note||'')+'</span></div>'
-      +'<div class="upg-periods">'
-      +side('a','الفترة (أ) — الحالية','a',st.aF,st.aT)
-      +'<div class="upg-vs">مقابل</div>'
-      +side('b','الفترة (ب) — فترة المقارنة','b',st.bF,st.bT)
-      +'</div>'
-      +'<div class="upg-actions">'
-      +'<button type="button" data-act="yoy">نفس الفترة من السنة الماضية</button>'
-      +'<button type="button" data-act="prev">الفترة السابقة بنفس الطول</button>'
-      +'<button type="button" data-act="csv">تصدير CSV</button>'
-      +'<button type="button" class="clr" data-act="clear">✕ إلغاء المقارنة</button>'
-      +'</div>';
-  }
-  function results(res){
-    var warn='';
-    if(!res.ra.length)warn+='<div class="upg-warn">لا توجد بيانات داخل الفترة (أ) — تأكد إن الملف يغطي هذه الفترة.</div>';
-    if(!res.rb.length)warn+='<div class="upg-warn">لا توجد بيانات داخل الفترة (ب) — تأكد إن الملف يغطي هذه الفترة (مثلاً بيانات السنة السابقة).</div>';
-    var hero=(cfg.hero||[]).map(function(k){return res.list.filter(function(x){return x.m.k===k})[0]}).filter(Boolean);
-    var tiles='<div class="upg-tiles">'+hero.map(function(x){
-      return '<div class="upg-tile"><div class="lb">'+esc(x.m.label)+'</div><div class="gv">'+gHtml(x.g,x.m.inverse)+'</div>'
-        +'<div class="sb">أ: '+FMT[x.m.fmt](x.a)+' &nbsp;|&nbsp; ب: '+FMT[x.m.fmt](x.b)+'</div></div>';
-    }).join('')+'</div>';
-    var rowsHtml=res.list.map(function(x){
-      var f=FMT[x.m.fmt],d=x.diff==null?'—':((x.diff>0?'+':'')+f(x.diff));
-      return '<tr><td>'+esc(x.m.label)+'</td><td class="n">'+f(x.a)+'</td><td class="n">'+f(x.b)+'</td><td>'+d+'</td><td class="n">'+gHtml(x.g,x.m.inverse)+'</td></tr>';
-    }).join('');
-    return warn+tiles
-      +'<div class="upg-tbl-wrap"><table><thead><tr><th>المؤشر</th><th>الفترة (أ)</th><th>الفترة (ب)</th><th>الفرق</th><th>النمو % (أ − ب) ÷ ب</th></tr></thead><tbody>'+rowsHtml+'</tbody></table></div>'
-      +'<div class="upg-chart-t">المبيعات اليومية — مقارنة اليوم بيوم (اليوم 1 = أول يوم في كل فترة)</div>'
-      +'<div class="upg-chart"><canvas id="'+cfg.id+'Ch"></canvas></div></div>';
-  }
-  function drawChart(res){
-    var el=document.getElementById(cfg.id+'Ch');
-    if(!el||!window.Chart)return;
-    var da=daily(res.ra,st.aF,st.aT),db=daily(res.rb,st.bF,st.bT),n=Math.max(da.length,db.length),labels=[];
-    for(var i=0;i<n;i++)labels.push(String(i+1));
-    chart=new Chart(el,{type:'line',data:{labels:labels,datasets:[
-      {label:'أ: '+st.aF+' → '+st.aT,data:da,borderColor:'#14b8a6',backgroundColor:'rgba(20,184,166,.15)',tension:.3,pointRadius:2,fill:true},
-      {label:'ب: '+st.bF+' → '+st.bT,data:db,borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,.1)',tension:.3,pointRadius:2,borderDash:[5,4],fill:false}
-    ]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
-      plugins:{legend:{labels:{color:'#94a3b8'}}},
-      scales:{x:{ticks:{color:'#94a3b8'},title:{display:true,text:'رقم اليوم داخل الفترة',color:'#94a3b8'}},y:{ticks:{color:'#94a3b8'}}}}});
-  }
-  function csv(res){
-    var L=[['المؤشر','الفترة (أ) '+st.aF+' -> '+st.aT,'الفترة (ب) '+st.bF+' -> '+st.bT,'الفرق','النمو %']];
-    res.list.forEach(function(x){L.push([x.m.label,x.a,x.b,x.diff==null?'':x.diff,(x.g===null||x.g==='new')?'':x.g.toFixed(2)])});
-    var txt='\ufeff'+L.map(function(r){return r.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"'}).join(',')}).join('\r\n');
-    var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/csv;charset=utf-8'}));
-    a.download='period_comparison_'+st.aF+'_vs_'+st.bF+'.csv';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500);
-  }
-  function render(){
-    var h=host();if(!h)return;
-    if(chart){try{chart.destroy()}catch(e){}chart=null}
-    var rows=[];try{rows=cfg.getRows()||[]}catch(e){rows=[]}
-    if(!rows.length){h.innerHTML='<div class="upg"><div class="upg-empty">'+esc(cfg.empty||'ارفع ملف المبيعات أولاً')+'</div></div>';return}
-    if(!st.init)defaults(rows);
-    var ready=st.aF&&st.aT&&st.bF&&st.bT,res=null;
-    if(ready){
-      if(st.aF>st.aT){var x=st.aF;st.aF=st.aT;st.aT=x}
-      if(st.bF>st.bT){var y=st.bF;st.bF=st.bT;st.bT=y}
-      res=compute(rows);
-    }
-    h.innerHTML=controls()+(res?results(res):'<div class="upg-empty">اختر الفترتين (أ) و(ب) لعرض المقارنة والنمو.</div></div>');
-    if(res)drawChart(res);
-    h.querySelectorAll('input[data-k]').forEach(function(inp){
-      inp.addEventListener('change',function(){
-        var k=inp.dataset.k,side=k.charAt(0),kind=k.slice(1),v=inp.value;
-        if(kind==='M'){if(v){var r=monthRange(v);st[side+'F']=r[0];st[side+'T']=r[1]}}
-        else if(kind==='F'){st[side+'F']=v;if(v&&!st[side+'T'])st[side+'T']=v}
-        else{st[side+'T']=v;if(v&&!st[side+'F'])st[side+'F']=v}
-        render();
-      });
-    });
-    h.querySelectorAll('button[data-act]').forEach(function(b){
-      b.addEventListener('click',function(){
-        var a=b.dataset.act;
-        if(a==='yoy'){if(!st.aF||!st.aT)return;st.bF=shiftYear(st.aF,-1);st.bT=shiftYear(st.aT,-1)}
-        else if(a==='prev'){if(!st.aF||!st.aT)return;var len=diffDays(st.aF,st.aT)+1;st.bT=addDays(st.aF,-1);st.bF=addDays(st.bT,-(len-1))}
-        else if(a==='clear'){st.aF=st.aT=st.bF=st.bT='';st.init=true}
-        else if(a==='csv'){if(res)csv(res);return}
-        render();
-      });
-    });
-  }
-  return {render:render};
+  h.innerHTML=controls();
+  h.querySelectorAll('input[data-k]').forEach(function(inp){
+   inp.addEventListener('change',function(){
+    var k=inp.dataset.k,side=k.charAt(0),kind=k.slice(1),v=inp.value;
+    if(kind==='M'){if(v){var r=monthRange(v);st[side+'F']=r[0];st[side+'T']=r[1]}}
+    else if(kind==='F'){st[side+'F']=v;if(v&&!st[side+'T'])st[side+'T']=v}
+    else{st[side+'T']=v;if(v&&!st[side+'F'])st[side+'F']=v}
+    render();
+   });
+  });
+  var current=null;
+  h.querySelectorAll('button[data-act]').forEach(function(b){
+   b.addEventListener('click',function(){
+    var a=b.dataset.act;
+    if(a==='yoy'){if(!st.aF||!st.aT)return;st.bF=shiftYear(st.aF,-1);st.bT=shiftYear(st.aT,-1)}
+    else if(a==='prev'){if(!st.aF||!st.aT)return;var len=diffDays(st.aF,st.aT)+1;st.bT=addDays(st.aF,-1);st.bF=addDays(st.bT,-(len-1))}
+    else if(a==='clear'){st.aF=st.aT=st.bF=st.bT='';st.init=true}
+    else if(a==='csv'){if(current)csv(current);return}
+    render();
+   });
+  });
+  var box=document.getElementById(cfg.id+'Res');
+  if(!ready){box.innerHTML='<div class="upg-empty">'+t.pick+'</div>';return}
+  var key=[rows.length,rows[0]&&cfg.dayOf(rows[0]),rows[rows.length-1]&&cfg.dayOf(rows[rows.length-1]),st.aF,st.aT,st.bF,st.bT].join('|');
+  if(cache&&cache.key===key&&cache.rowsRef===rows[0]){current=cache.res;token++;paint(cache.res);return}
+  box.innerHTML='<div class="upg-loading">'+t.calc+'</div>';
+  var my=++token;
+  setTimeout(function(){ /* بيسيب المتصفح يرسم الشاشة الأول قبل الحساب التقيل */
+   if(my!==token)return;
+   var res=compute(rows);cache={key:key,rowsRef:rows[0],res:res};current=res;
+   if(my!==token)return;
+   paint(res);
+  },30);
+ }
+ var inst={render:render,host:host};
+ registry.push(inst);
+ return inst;
 }
-window.UPGrowth={create:create};
+window.UPGrowth={create:create,relang:function(){
+ registry.forEach(function(i){try{var h=i.host();if(h&&h.offsetParent!==null&&h.innerHTML)i.render()}catch(e){}});
+ var s=document.querySelector('#upGrowthMain>summary');
+ if(s)s.textContent=isEn()?'📈 Period comparison & growth — period vs period':'📈 مقارنة الفترات والنمو (Growth) — فترة مقابل فترة';
+}};
 
 /* ===== النسخة المستقلة في اللوحة الرئيسية ===== */
 function mountMain(){
-  var dash=document.getElementById('dashboard');
-  if(!dash||document.getElementById('upGrowthMain'))return;
-  var det=document.createElement('details');det.id='upGrowthMain';det.className='upg-details';
-  det.innerHTML='<summary>📈 مقارنة الفترات والنمو (Growth) — فترة مقابل فترة</summary><div id="upGrowthMainHost"></div>';
-  dash.insertBefore(det,dash.firstChild);
-  function rowsMain(){
-    var d=(typeof currentDataset!=='undefined')?currentDataset:null;
-    var rows=(d&&d.allRows)||[];
-    if((window.upBranch||window.upSheet)&&window.upBranchOk)rows=rows.filter(window.upBranchOk);
-    return rows;
-  }
-  function nrm(r){return r._norm||normalizeRow(r)}
-  var inst=create({
-    id:'upgM',host:function(){return document.getElementById('upGrowthMainHost')},
-    title:'مقارنة فترتين — اللوحة الرئيسية',
-    note:'مستقلة عن فلاتر اللوحة الرئيسية (الشهر / اليوم / الفترة)، وبتحترم صلاحية الفرع.',
-    getRows:rowsMain,
-    dayOf:function(r){var n=nrm(r);return n&&n.dateObj?n.dateObj.dayStr:''},
-    dayNet:function(r){var n=nrm(r);return n?n.net:0},
-    prepare:function(rows){return processRowsToSummary(rows)},
-    hero:['net','inv','apt'],
-    metrics:[
-      {k:'net',label:'صافي المبيعات',fmt:'money',get:function(c){return c.totalNetSales}},
-      {k:'inv',label:'عدد الفواتير',fmt:'int',get:function(c){return c.totalInvoices}},
-      {k:'qty',label:'إجمالي الوحدات',fmt:'int',get:function(c){return c.totalQuantity}},
-      {k:'apt',label:'متوسط الفاتورة (APT - كاش)',fmt:'money',get:function(c){return c.branchAPT}},
-      {k:'bsu',label:'متوسط الوحدات بالفاتورة (BSU - كاش)',fmt:'dec',get:function(c){return c.branchBSU}},
-      {k:'rsp',label:'متوسط سعر الوحدة (RSP - كاش)',fmt:'money',get:function(c){return c.branchRSP}},
-      {k:'days',label:'أيام النشاط',fmt:'int',get:function(c){return c.totalActiveDays}},
-      {k:'avgd',label:'متوسط المبيعات اليومي',fmt:'money',get:function(c){return c.totalActiveDays?c.totalNetSales/c.totalActiveDays:0}},
-      {k:'cash',label:'مبيعات الكاش',fmt:'money',get:function(c){return c.branchCashSales}},
-      {k:'was',label:'مبيعات وصفتي',fmt:'money',get:function(c){return c.branchWasfatySales}},
-      {k:'ins',label:'مبيعات التأمين',fmt:'money',get:function(c){return c.branchInsuranceSales}},
-      {k:'ret',label:'المرتجعات',fmt:'money',inverse:true,get:function(c){return Math.abs(c.totalReturns)}}
-    ]
-  });
-  det.addEventListener('toggle',function(){if(det.open)inst.render()});
-  window.upGrowthMainRefresh=function(){if(det.open)inst.render()};
+ var dash=document.getElementById('dashboard');
+ if(!dash||document.getElementById('upGrowthMain'))return;
+ var det=document.createElement('details');det.id='upGrowthMain';det.className='upg-details';
+ det.innerHTML='<summary>📈 مقارنة الفترات والنمو (Growth) — فترة مقابل فترة</summary><div id="upGrowthMainHost"></div>';
+ dash.insertBefore(det,dash.firstChild);
+ function rowsMain(){
+  var d=(typeof currentDataset!=='undefined')?currentDataset:null;
+  var rows=(d&&d.allRows)||[];
+  if((window.upBranch||window.upSheet)&&window.upBranchOk)rows=rows.filter(window.upBranchOk);
+  return rows;
+ }
+ function nrm(r){return r._norm||normalizeRow(r)}
+ var inst=create({
+  id:'upgM',host:function(){return document.getElementById('upGrowthMainHost')},
+  title:'مقارنة فترتين — اللوحة الرئيسية',titleEn:'Two-period comparison — Main dashboard',
+  note:'مستقلة عن فلاتر اللوحة الرئيسية (الشهر / اليوم / الفترة)، وبتحترم صلاحية الفرع.',
+  noteEn:'Independent of the main dashboard filters (month / day / range); respects branch permissions.',
+  getRows:rowsMain,
+  dayOf:function(r){var n=nrm(r);return n&&n.dateObj?n.dateObj.dayStr:''},
+  dayNet:function(r){var n=nrm(r);return n?n.net:0},
+  prepare:function(rows){return processRowsToSummary(rows)},
+  hero:['net','inv','apt'],
+  metrics:[
+   {k:'net',label:'صافي المبيعات',en:'Net sales',fmt:'money',get:function(c){return c.totalNetSales}},
+   {k:'inv',label:'عدد الفواتير',en:'Invoice count',fmt:'int',get:function(c){return c.totalInvoices}},
+   {k:'qty',label:'إجمالي الوحدات',en:'Total units',fmt:'int',get:function(c){return c.totalQuantity}},
+   {k:'apt',label:'متوسط الفاتورة (APT - كاش)',en:'Avg invoice (APT - cash)',fmt:'money',get:function(c){return c.branchAPT}},
+   {k:'bsu',label:'متوسط الوحدات بالفاتورة (BSU - كاش)',en:'Avg units per invoice (BSU - cash)',fmt:'dec',get:function(c){return c.branchBSU}},
+   {k:'rsp',label:'متوسط سعر الوحدة (RSP - كاش)',en:'Avg unit price (RSP - cash)',fmt:'money',get:function(c){return c.branchRSP}},
+   {k:'days',label:'أيام النشاط',en:'Active days',fmt:'int',get:function(c){return c.totalActiveDays}},
+   {k:'avgd',label:'متوسط المبيعات اليومي',en:'Average daily sales',fmt:'money',get:function(c){return c.totalActiveDays?c.totalNetSales/c.totalActiveDays:0}},
+   {k:'cash',label:'مبيعات الكاش',en:'Cash sales',fmt:'money',get:function(c){return c.branchCashSales}},
+   {k:'was',label:'مبيعات وصفتي',en:'Wasfaty sales',fmt:'money',get:function(c){return c.branchWasfatySales}},
+   {k:'ins',label:'مبيعات التأمين',en:'Insurance sales',fmt:'money',get:function(c){return c.branchInsuranceSales}},
+   {k:'ret',label:'المرتجعات',en:'Returns',fmt:'money',inverse:true,get:function(c){return Math.abs(c.totalReturns)}}
+  ]
+ });
+ det.addEventListener('toggle',function(){if(det.open)inst.render()});
+ window.upGrowthMainRefresh=function(){if(det.open)inst.render()};
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mountMain);else mountMain();
 })();
 </script>
 
+<script id="up-i18n-patch">
+(function(){
+'use strict';
+/* ===== طبقة لغة موحّدة: زر واحد يغيّر الداشبورد الرئيسي + OPEX + كل النصوص الثابتة ===== */
+var D={
+/* --- الشريط العلوي والفلاتر --- */
+'الكل':'All','الفترة:':'Period:','الأشهر:':'Months:','السنة:':'Year:','بحث بيوم محدد:':'Search a specific day:',
+'إلغاء اليوم':'Clear day','إلغاء الفترة':'Clear range','الصيدلية:':'Pharmacy:','فترة من يوم:':'From day:','إلى يوم:':'To day:',
+'من':'From','إلى':'To','من تاريخ':'From date','إلى تاريخ':'To date','الصفوف:':'Rows:','الأعمدة:':'Columns:','الشيت:':'Sheet:',
+'بحث المبيعات حسب اليوم':'Search sales by day','الصيدلية':'Pharmacy','إلغاء':'Cancel','المظهر':'Theme',
+'جميع السنوات':'All Years','كل الأشهر':'All Months','كل الفروع':'All Branches','كل الأنواع':'All Types',
+'نقدي | Normal':'Cash | Normal','وصفتي | Wasfaty':'Wasfaty','تأمين | Insurance':'Insurance','أونلاين | Online':'Online',
+'إعادة ضبط':'Reset Filters','إعادة ضبط كل الفلاتر':'Reset all filters','التنبيهات':'Alerts',
+'آخر 30 يوم':'Last 30 days','آخر 7 أيام':'Last 7 days','آخر يوم':'Last day',
+'أبيض ناصع (Light)':'Pure White (Light)','أزرق ملكي (Sapphire)':'Royal Blue (Sapphire)','داكن ليلي (Default)':'Night Dark (Default)',
+'ذهبي فاخر (Obsidian)':'Luxury Gold (Obsidian)','زمردي صيدلاني (Emerald)':'Pharma Emerald (Emerald)',
+/* --- الشاشة الرئيسية --- */
+'بوابة أداء ومبيعات الصيادلة وتقييمات العملاء':'Pharmacist Sales, Performance & Customer Feedback Portal',
+'لوحة ذكية متكاملة لتحليل مبيعات الفروع والصيادلة (CASE STUDY) مع تقييمات العملاء وملاحظاتهم (FEEDBACK) بدقة واحترافية.':'An integrated smart dashboard analysing branch and pharmacist sales (CASE STUDY) together with customer ratings and feedback (FEEDBACK).',
+'تحميل CASE STUDY (.xlsx)':'Upload CASE STUDY (.xlsx)','تحميل feedbacks-export (.csv)':'Upload feedbacks-export (.csv)',
+'تحميل شيت مبيعات الفروع والصيادلة (CASE STUDY)':'Upload branch & pharmacist sales sheet (CASE STUDY)',
+'تحميل ملف تقييمات العملاء CSV (FEEDBACK)':'Upload customer feedback CSV (FEEDBACK)',
+'1. ملف المبيعات (CASE STUDY)':'1. Sales file (CASE STUDY)','2. تقييمات العملاء (FEEDBACK)':'2. Customer feedback (FEEDBACK)',
+'⏳ بانتظار تحميل الملف':'⏳ Waiting for file','⏳ بانتظار تحميل الملف (اختياري)':'⏳ Waiting for file (optional)',
+'اضغط لاختيار ملف CASE STUDY':'Click to choose the CASE STUDY file','اضغط لاختيار ملف feedbacks-export':'Click to choose the feedbacks-export file',
+'جاري معالجة وحساب بيانات المبيعات، الفواتير، وفواتير NearCare...':'Processing sales, invoices and NearCare invoices...','جاري المعالجة...':'Processing...',
+'🎯 المستهدف البيعي (Target):':'🎯 Sales Target:','ريال':'SAR','⚙️ الإدارة':'⚙️ Admin','نسبة التحقيق':'Achievement',
+'🎯 MONTHLY TARGETS & ACHIEVEMENT — المستهدفات ونسبة التحقيق':'🎯 MONTHLY TARGETS & ACHIEVEMENT',
+'المسار الشهري للمبيعات والفواتير':'Monthly Sales & Invoices Trend','فواتير NearCare حسب الصيدلي':'NearCare Invoices by Pharmacist',
+'توزيع نوع المبيعات (Sales Types)':'Sales Types Distribution','توزيع نوع الفواتير (Invoice Types)':'Invoice Types Distribution',
+'ترتيب الصيادلة حسب إجمالي المبيعات':'Pharmacists Ranked by Total Sales',
+'💊 مبيعات وأداء الصيادلة (مرتبة حسب إجمالي المبيعات)':'💊 Pharmacist Sales & Performance (ranked by total sales)',
+'انقر على أي كارد لعرض التحليل الشامل للصيدلي':'Click any card for the full pharmacist analysis',
+'📊 تحليلات ومؤشرات أداء المبيعات والفواتير':'📊 Sales & Invoice Analytics and KPIs',
+'حمّل تقرير المبيعات لعرض النتائج.':'Upload the sales report to see results.','حمّل تقرير المبيعات لعرض التحليل.':'Upload the sales report to see the analysis.',
+'تقييمات العملاء':'Customer Feedback','لوحة تقييمات العملاء وملاحظات المتسوقين':'Customer Ratings & Shopper Feedback Dashboard',
+'لم يتم تحميل ملف تقييمات العملاء بعد':'Customer feedback file not uploaded yet','متوسط التقييم':'Average rating','عدد التقييمات':'Number of ratings',
+'نسبة 5 نجوم':'5-star share','النجوم':'Stars','اسم الصيدلي':'Pharmacist name','اسم الصنف':'Item name','#1 الأكثر تقييماً':'#1 Top rated',
+'تقييم موثق من المتسوقين':'Verified shopper rating','صيدلي مرتبط بالتقييمات':'Pharmacist linked to ratings','صيدلي مرتبط بهذا الفرع':'Pharmacist linked to this branch',
+'عرض شبكة الصيدليات بالكامل':'Show the full pharmacy grid','نشط ومقيّم':'Active & rated','محفوظ محلياً':'Saved locally',
+'الإجراء':'Action','نظرة عامة':'Overview','وملف':'and file','يمكنك سحب وإفلات ملف':'You can drag and drop a file',
+'اسحب ملفات Excel هنا أو اضغط للاختيار':'Drag Excel files here or click to choose','قم باختيار أو إفلات ملف':'Choose or drop a file',
+'حذف الشيت':'Delete sheet','حذف الشيت وتفريغ البيانات':'Delete sheet & clear data','حذف القرار':'Delete decision',
+'هل أنت متأكد من تفريغ وحذف بيانات المبيعات والتقييمات؟':'Are you sure you want to clear the sales and feedback data?',
+'🗑️ تم تفريغ بيانات المبيعات والتقييمات بنجاح':'🗑️ Sales and feedback data cleared successfully',
+'هل أنت متأكد من حذف هذا القرار؟':'Are you sure you want to delete this decision?',
+/* --- رادار القفزات --- */
+'رادار القفزات':'Surge Radar','رادار الهبوط والانقطاع':'Drop & Stockout Radar','رادار العملاء':'Customer Radar',
+'قفزة مبيعات':'Sales surge','هبوط/انقطاع':'Drop / stockout','عملاء':'Customers','أسبوعي (Weekly)':'Weekly','شهري (Monthly)':'Monthly',
+'⏱️ نمط الكشف:':'⏱️ Detection mode:','⚡ حساسية القفزة / الهبوط:':'⚡ Surge / drop sensitivity:',
+'حالات حادة فقط (تغير 100% فأكثر)':'Severe cases only (change ≥ 100%)','حساسية متوازنة (تغير 50% فأكثر)':'Balanced (change ≥ 50%)','حساسية مرتفعة (تغير 30% فأكثر)':'High sensitivity (change ≥ 30%)',
+'متوسط آخر 3 فترات سابقة':'Average of last 3 previous periods','متوسط آخر 6 فترات سابقة':'Average of last 6 previous periods','كافة الفترات السابقة المتاحة':'All available previous periods',
+'ابحث باسم الصنف، الكود، أو العميل...':'Search by item name, code or customer...',
+'تفرقة بين نفاد الرصيد، هبوط الطلب، وتوقف عملاء منتظمين':'Distinguishing stockouts, demand drops and lapsed regular customers',
+'من اختفى، من تراجع سحبه، ومن توقف عن أصناف معتادة وما زال يتردد!':'Who disappeared, who reduced purchases, and who stopped usual items but still visits!',
+'قرارات وتوصيات موثقة ومحفوظة بـ LocalStorage وجاهزة للتصدير':'Decisions and recommendations are documented, saved in LocalStorage and ready to export',
+'أصناف قفزت فوق المعدل (كشف العميل الواحد vs الطلب العام)':'Items that jumped above normal (single-customer vs general demand)',
+'الرادار يلتقط ويعرض القرائن، ولا يحسب كميات طلب. القرار يبقى لك ولخبرتك بالسوق.':'The radar captures and shows evidence; it does not calculate order quantities. The decision stays with you.',
+'لا توجد قفزات مبيعات مطابقة لمعايير البحث في هذه الفترة.':'No sales surges match the search criteria in this period.',
+'لا توجد حالات هبوط غير معتاد في هذه الفترة.':'No unusual drops in this period.','لا توجد تحولات عملاء ملحوظة في هذه الفترة.':'No notable customer shifts in this period.',
+'كمية الفترة الحالية':'Current period qty','المتوسط السابق':'Previous average','الزيادة المطلقة':'Absolute increase','عدد المشترين':'Number of buyers','قيمة المبيعات':'Sales value',
+'💡 قرينة الرادار:':'💡 Radar evidence:','بدون ملاحظات':'No notes','سجل قرارك ورأيك':'Record your decision','تعديل القرار':'Edit decision','تعديل الإجراء':'Edit action',
+'المعدل السابق المعتاد':'Usual previous rate','حجم التراجع':'Drop size','أيام البيع الحالية':'Current selling days','المشتريات السابقة':'Previous purchases','مشتريات الفترة الحالية':'Current period purchases',
+'📥 تصدير الكل إلى Excel':'📥 Export all to Excel','قرارات الصيدلي':'Pharmacist decisions','لم تسجل قرارات بعد':'No decisions recorded yet',
+'لم يسجل قرار بعد':'No decision recorded yet','لم يتخذ إجراء بعد':'No action taken yet','اليوم':'Today','تم الاعتماد':'Approved',
+/* --- OPEX: القشرة والصفحات --- */
+'لوحة التميز التشغيلي والتحليل التشغيلي':'Operational Excellence & Operational Analytics','OPEX · التحليل التشغيلي':'OPEX · Operational Analysis',
+'جميع تحليلات المبيعات والتشغيل والجودة في مساحة عمل واحدة.':'All sales, operations and quality analytics in one workspace.',
+'مؤشرات الأداء KPI':'KPI Dashboard','تحليل المبيعات':'Sales Analysis','الكاشير / الصيدلاني':'Cashier / Pharmacist','التحليل الشهري':'Monthly Analysis',
+'التقرير السنوي':'Annual Report','تحليل باريتو 80/20':'Pareto 80/20','مصفوفة ABC-XYZ':'ABC-XYZ Matrix','التوقعات الموسمية':'Seasonal Forecast',
+'تحليل المرتجعات':'Returns Analysis','التدقيق والجودة':'Audit & Quality','✅ التدقيق والجودة':'✅ Audit & Quality','⚖️ مقارنة الفترات':'⚖️ Period Comparison','مقارنة الفترات والنمو':'Period Comparison & Growth',
+'الرئيسية':'Main','التحليل المالي':'Financial Analysis','التحليلات المتقدمة':'Advanced Analytics','الجودة والتدقيق':'Quality & Audit',
+'ضريبة القيمة المضافة':'VAT','ذروة':'Peak','مرتجعات':'Returns','توزيع أنواع المبيعات':'Sales Type Distribution','تفاصيل المبيعات حسب النوع':'Sales Details by Type',
+'نوع المبيعات':'Sales Type','المبلغ':'Amount','% من الإجمالي':'% of Total','عدد الفواتير':'Invoice Count','متوسط الفاتورة':'Average Invoice',
+'الأصناف':'Items','الفروع':'Branches','صنف':'Item','فرع':'Branch','تفاصيل 80/20':'80/20 Details','% تراكمي':'Cumulative %',
+'أعلى الأصناف مرتجعات':'Top Returned Items','توزيع قيمة المرتجعات':'Returns Value Distribution','تفاصيل أعلى الأصناف مرتجعات':'Top Returned Items Details',
+'% من إجمالي المرتجعات':'% of Total Returns','أعلى صنف مرتجع':'Top returned item','عدد فواتير المرتجع':'Return invoices',
+'لا توجد مرتجعات في البيانات المحددة':'No returns in the selected data','تفاصيل شهرية':'Monthly Details','vs متوسط':'vs Avg',
+'يحتاج على الأقل شهرين للتوقع':'At least two months are needed to forecast','أساس التوقع':'Forecast basis','متوسط متحرك موزون':'Weighted moving average',
+'أعلى شهر فعلي':'Highest actual month','أدنى شهر فعلي':'Lowest actual month','🔮 توقع':'🔮 Forecast','توقع':'Forecast',
+'مصفوفة ABC-XYZ':'ABC-XYZ Matrix','X (مستقر)':'X (Stable)','Y (متغير)':'Y (Variable)','Z (غير منتظم)':'Z (Irregular)','C (باقي)':'C (Rest)',
+'تفاصيل أعلى 30 صنف':'Top 30 Items Details','الخلية':'Cell','التوصية':'Recommendation',
+'إجمالي الفترة':'Period total','شهراً':'months','أفضل شهر':'Best month','أضعف شهر':'Weakest month','نمو الفترة':'Period growth','من أول لآخر شهر':'First to last month',
+'المبيعات — المرتجعات — الصافي':'Sales — Returns — Net','الصافي':'Net',
+'لا توجد بيانات — يرجى رفع ملفات Excel':'No data — please upload Excel files','ارفع ملف Excel أولاً':'Upload an Excel file first','رفع ملف Excel':'Upload Excel File',
+'لا توجد بيانات مبيعات محملة':'No sales data loaded','لا يوجد جدول للتصدير':'No table to export',
+'رفع يدوي اختياري — الأفضل تحميل الملف من الشاشة الرئيسية ليصل تلقائياً إلى OPEX':'Optional manual upload — better to load the file from the main screen so it reaches OPEX automatically',
+'شيت مبيعات الفروع (.xlsx / .csv) لحساب المبيعات، الفواتير، الورديات، ومؤشرات الأداء':'Branch sales sheet (.xlsx / .csv) to calculate sales, invoices, shifts and KPIs',
+'ملف استبيانات العملاء (.csv) لربط آراء المتسوقين والتقييمات بكل صيدلي':'Customer survey file (.csv) to link shopper opinions and ratings to each pharmacist',
+'اختر تاريخ واحد في «من» لعرض يوم واحد، أو «من» و«إلى» لعرض فترة. الفلتر خاص بالتميز التشغيلي فقط.':'Pick one date in “From” to show a single day, or “From” and “To” for a range. This filter applies to Operational Excellence only.',
+'المدير العام':'General Manager','مستخدم':'User','👋 مرحباً':'👋 Welcome',
+/* --- الفئات --- */
+'صيدلة - بدون وصفة':'Pharmacy - OTC','صيدلة - بوصفة':'Pharmacy - Rx','الأم والطفل':'Mother & Baby','الصحة والعافية':'Health & Wellness','العناية الشخصية':'Personal Care',
+'العناية بالجمال':'Beauty Care','أقسام أخرى':'Other Departments','العناية بالبشرة':'Skin Care','بوصفة طبية':'Prescription','أزياء':'Fashion','العناية بالطفل':'Baby Care',
+'العناية اليومية بالجسم':'Daily Body Care','العناية اليومية بالشعر':'Daily Hair Care','العناية المنزلية':'Home Care','دواء بدون وصفة':'OTC Medicine','العناية بالفم':'Oral Care',
+'العناية بالشعر':'Hair Care','العناية بالرجال والنساء':'Men & Women Care','العافية':'Wellness','المكملات الغذائية':'Dietary Supplements','العناية بالأم':'Mother Care','الأجهزة الطبية':'Medical Devices','فئات أخرى':'Other Categories',
+/* --- الصيدلي --- */
+'صيدلي':'Pharmacist','صيادلة':'Pharmacists','مبيعات':'Sales','تقييم':'Rating','ممتاز جداً':'Excellent','راضٍ':'Satisfied','محايد':'Neutral','غير راضٍ':'Dissatisfied','سيئ جداً':'Very poor',
+'عميل وصفتي':'Wasfaty customer','عميل عام':'General customer','تاريخ الفاتورة':'Invoice date'
+};
+var P=[['ر.س','SAR'],[' فاتورة',' invoices'],['فاتورة ·','invoices ·'],[' سجل',' records']];
+var PRE=/^[^\u0600-\u06FFA-Za-z0-9(]+/;
+function isEn(){return document.documentElement.lang==='en'}
+function hasAr(s){return /[\u0600-\u06FF]/.test(s)}
+function tr(s){
+ if(!hasAr(s))return s;
+ var lead=s.match(/^\s*/)[0],trail=s.match(/\s*$/)[0],core=s.trim();
+ if(D.hasOwnProperty(core))return lead+D[core]+trail;
+ var pre='',m=core.match(PRE);if(m){pre=m[0];}
+ var rest=core.slice(pre.length);
+ if(rest&&D.hasOwnProperty(rest))return lead+pre+D[rest]+trail;
+ var cs=rest.replace(/[:：…]+$/,'');
+ if(cs!==rest&&D.hasOwnProperty(cs))return lead+pre+D[cs]+rest.slice(cs.length)+trail;
+ var out=s;for(var i=0;i<P.length;i++){if(out.indexOf(P[i][0])>-1)out=out.split(P[i][0]).join(P[i][1])}
+ return out;
+}
+var SKIP={SCRIPT:1,STYLE:1,TEXTAREA:1,NOSCRIPT:1,CANVAS:1,INPUT:1};
+function doText(n){
+ var v=n.nodeValue;if(!v||!hasAr(v))return;
+ var p=n.parentNode;if(!p||SKIP[p.nodeName])return;
+ var t=tr(v);if(t!==v){if(n.__ar===undefined)n.__ar=v;n.nodeValue=t}
+}
+var ATTR=['title','placeholder','aria-label'];
+function doAttrs(el){
+ for(var i=0;i<ATTR.length;i++){var a=ATTR[i],v=el.getAttribute&&el.getAttribute(a);
+  if(v&&hasAr(v)){var t=tr(v);if(t!==v){var k='__ar_'+a;if(el[k]===undefined)el[k]=v;el.setAttribute(a,t)}}}
+}
+function walk(root){
+ if(!root)return;
+ if(root.nodeType===3){doText(root);return}
+ if(root.nodeType!==1)return;
+ if(SKIP[root.nodeName])return;
+ doAttrs(root);
+ var w=document.createTreeWalker(root,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT,null),n;
+ while((n=w.nextNode())){
+  if(n.nodeType===3)doText(n);else if(!SKIP[n.nodeName])doAttrs(n);
+ }
+}
+function restore(){
+ var w=document.createTreeWalker(document.body,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT,null),n;
+ while((n=w.nextNode())){
+  if(n.nodeType===3){if(n.__ar!==undefined){n.nodeValue=n.__ar;n.__ar=undefined}}
+  else for(var i=0;i<ATTR.length;i++){var k='__ar_'+ATTR[i];if(n[k]!==undefined){n.setAttribute(ATTR[i],n[k]);n[k]=undefined}}
+ }
+}
+var pending=[],timer=0;
+var obs=new MutationObserver(function(ms){
+ if(!isEn())return;
+ for(var i=0;i<ms.length;i++){var a=ms[i].addedNodes;for(var j=0;j<a.length;j++)pending.push(a[j])}
+ if(!timer)timer=setTimeout(function(){timer=0;var q=pending;pending=[];if(!isEn())return;
+  for(var k=0;k<q.length;k++){if(q[k].isConnected)walk(q[k])}},60);
+});
+function apply(){
+ if(isEn()){walk(document.body)}else{restore()}
+ document.body.setAttribute('dir',document.documentElement.dir||'rtl');
+ if(window.UPGrowth&&window.UPGrowth.relang)window.UPGrowth.relang();
+}
+function start(){obs.observe(document.body,{childList:true,subtree:true});apply()}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+
+/* --- ربط زر اللغة في الشاشتين ببعض: ضغطة واحدة تغيّر الكل --- */
+var busy=false;
+function oxIsAr(){var b=document.getElementById('langBtn');return !b||b.textContent.trim()==='EN'}
+var origMain=window.toggleLanguage,origOx=window.ox_switchLang;
+function after(){
+ /* بعد ما اللغة تتغير نطبّق الترجمة على كل الشاشة بعد ما الـ render ينتهي */
+ setTimeout(apply,0);
+}
+if(typeof origMain==='function'){
+ window.toggleLanguage=function(){
+  if(busy)return origMain.apply(this,arguments);
+  busy=true;
+  try{
+   origMain.apply(this,arguments);
+   var wantAr=(typeof currentLang!=='undefined'&&currentLang==='ar');
+   if(typeof origOx==='function'&&oxIsAr()!==wantAr)origOx();
+  }finally{busy=false}
+  after();
+ };
+}
+if(typeof origOx==='function'){
+ window.ox_switchLang=function(){
+  if(busy)return origOx.apply(this,arguments);
+  busy=true;
+  try{
+   origOx.apply(this,arguments);
+   var oxAr=oxIsAr();
+   if(typeof origMain==='function'&&typeof currentLang!=='undefined'&&((currentLang==='ar')!==oxAr))origMain();
+  }finally{busy=false}
+  after();
+ };
+}
+window.UPi18n={apply:apply,tr:tr};
+})();
+</script>
 </body>
 </html>
