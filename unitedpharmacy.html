@@ -1351,10 +1351,13 @@
 #opexView .ph-chart-cell .up-xp{flex-wrap:wrap;justify-content:flex-start;gap:4px;margin:0 0 4px}
 #opexView .ph-chart-cell .up-xp button{padding:2px 7px;font-size:9px;border-radius:6px}
 @media(max-width:600px){#opexView .ph-grid{grid-template-columns:minmax(0,1fr)}}
-#opexView .ox-date-filter{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:3px 8px;border:1px solid #31445d;border-radius:10px;background:#101c2d}
-#opexView .ox-date-filter label{font-size:11px;color:var(--tl);font-weight:700}
-#opexView .ox-date-filter .ox-date-ic{font-size:13px}
-#opexView .ox-date-input{min-height:30px!important;padding:3px 8px;color-scheme:dark;cursor:pointer}
+#opexView .ox-datebar{margin:0 0 14px;padding:14px 16px;border:1px solid rgba(66,217,197,.35);border-radius:14px;background:linear-gradient(110deg,rgba(15,159,145,.12),rgba(15,23,42,.55))}
+#opexView .ox-datebar-title{font-size:13px;font-weight:800;color:#5eead4;margin-bottom:10px}
+#opexView .ox-datebar-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#opexView .ox-datebar-row label{font-size:12px;color:var(--tl);font-weight:700}
+#opexView .ox-datebar-sep{width:1px;height:24px;background:rgba(148,163,184,.3);margin:0 4px}
+#opexView .ox-datebar-hint{font-size:10.5px;color:var(--tl);margin-top:8px}
+#opexView .ox-date-input{min-height:34px!important;padding:4px 10px;color-scheme:dark;cursor:pointer}
 #opexView .ox-date-clear{color:#fca5a5;border-color:rgba(239,68,68,.35)}
 </style>
 <style id="admin-modal-contrast-fix">
@@ -2075,6 +2078,20 @@
 <div class="unified-opex-module" id="opexView" style="display:none"><div class="unified-module-heading"><div><div class="unified-kicker">UNITED PHARMACY · OPERATIONAL EXCELLENCE</div><h2 id="oxModuleTitle">لوحة التميز التشغيلي والتحليل التشغيلي</h2><p id="oxModuleSubtitle">جميع تحليلات المبيعات والتشغيل والجودة في مساحة عمل واحدة.</p></div></div><div class="unified-opex-nav" id="unifiedOpexNav">
 <div class="unified-nav-group" id="unifiedOpexNavGroup">OPEX · التحليل التشغيلي</div>
 <button onclick="ox_goTo('overview')">🏠 نظرة عامة</button><button onclick="ox_goTo('kpi')">📊 مؤشرات الأداء KPI</button><button onclick="ox_goTo('sales')">💰 تحليل المبيعات</button><button onclick="ox_goTo('cashier')">👤 الكاشير / الصيدلاني</button><button onclick="ox_goTo('monthly')">📅 التحليل الشهري</button><button onclick="ox_goTo('annual')">🗓️ التقرير السنوي</button><button onclick="ox_goTo('pareto')">📉 تحليل باريتو 80/20</button><button onclick="ox_goTo('abcxyz')">🔬 مصفوفة ABC-XYZ</button><button onclick="ox_goTo('category')">🗂️ Category Analysis</button><button onclick="ox_goTo('forecast')">🔮 التوقعات الموسمية</button><button onclick="ox_goTo('returns')">🔄 تحليل المرتجعات</button><button onclick="ox_goTo('audit')">✅ التدقيق والجودة</button>
+</div><div class="ox-datebar" id="oxDateFilter">
+<div class="ox-datebar-title">📅 فلتر التاريخ — يوم أو فترة</div>
+<div class="ox-datebar-row">
+<label for="fDateFrom">من</label>
+<input class="fsel ox-date-input" id="fDateFrom" onchange="ox_onDateChange()" type="date"/>
+<label for="fDateTo">إلى</label>
+<input class="fsel ox-date-input" id="fDateTo" onchange="ox_onDateChange()" type="date"/>
+<span class="ox-datebar-sep"></span>
+<button class="btn btn-s btn-sm" onclick="ox_quickRange('last')" type="button">آخر يوم</button>
+<button class="btn btn-s btn-sm" onclick="ox_quickRange(7)" type="button">آخر 7 أيام</button>
+<button class="btn btn-s btn-sm" onclick="ox_quickRange(30)" type="button">آخر 30 يوم</button>
+<button class="btn btn-s btn-sm ox-date-clear" id="clearDatesBtn" onclick="ox_clearDates()" style="display:none" type="button">✕ إلغاء الفلترة</button>
+</div>
+<div class="ox-datebar-hint">اختر تاريخ واحد في «من» لعرض يوم واحد، أو «من» و«إلى» لعرض فترة. الفلتر خاص بالتميز التشغيلي فقط.</div>
 </div><div id="sidebar" style="display:none"></div><div id="sbnav" style="display:none"></div><div id="main" style="display:none"></div><div id="pageTitle" style="display:none"></div><div id="opex_fileInfo" style="display:none"></div><div class="loader" id="opex_loader"><div class="spin"></div><span id="loaderTxt">جاري المعالجة...</span></div><header class="topbar unified-opex-toolbar">
 <div class="topbar-l">
 <button class="mob-toggle" onclick="ox_toggleSb()">☰</button>
@@ -2098,14 +2115,6 @@
 <option value="Insurance">تأمين | Insurance</option>
 <option value="Online">أونلاين | Online</option>
 </select>
-<div class="ox-date-filter" id="oxDateFilter" title="اختر يوم واحد (من فقط)، أو فترة (من - إلى)">
-<span class="ox-date-ic">📅</span>
-<label for="fDateFrom">من</label>
-<input class="fsel ox-date-input" id="fDateFrom" onchange="ox_onDateChange()" type="date"/>
-<label for="fDateTo">إلى</label>
-<input class="fsel ox-date-input" id="fDateTo" onchange="ox_onDateChange()" type="date"/>
-<button class="btn btn-s btn-sm ox-date-clear" id="clearDatesBtn" onclick="ox_clearDates()" style="display:none" title="إلغاء فلتر التاريخ" type="button">✕ إلغاء التاريخ</button>
-</div>
 </div>
 <button class="btn btn-s btn-sm" id="resetFiltersBtn" onclick="ox_resetFilters()" title="إعادة ضبط كل الفلاتر">↺ <span class="reset-label">إعادة ضبط</span></button>
 <div aria-label="التنبيهات" class="bell-wrap" id="bellWrap" onclick="ox_showAlerts()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ox_showAlerts();}" role="button" tabindex="0">🔔<span class="bell-badge" id="bellCount">0</span></div>
@@ -7227,6 +7236,16 @@ function ox_onDateChange(){
   var b=document.getElementById('clearDatesBtn');
   var r=ox_dateRange();if(b)b.style.display=r.active?'inline-flex':'none';
   ox_applyAndRender();
+}
+function ox_quickRange(n){
+  var keys=ox_raw.map(function(r){return ox_dateKey(ox_gv(r,'InvoiceDate'));}).filter(Boolean).sort();
+  if(!keys.length){ox_showToast(lang==='ar'?'لا توجد بيانات':'No data');return;}
+  var last=keys[keys.length-1],from=last;
+  if(n!=='last'){var d=new Date(last+'T00:00:00');d.setDate(d.getDate()-(n-1));from=ox_dateKey(d);}
+  if(from<keys[0])from=keys[0];
+  document.getElementById('fDateFrom').value=from;
+  document.getElementById('fDateTo').value=last;
+  ox_onDateChange();
 }
 function ox_clearDates(){
   ['fDateFrom','fDateTo'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});
