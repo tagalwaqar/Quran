@@ -18,6 +18,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 
 <script>
 tailwind.config = {
@@ -700,7 +701,7 @@ const SITE_DEFAULTS = {
   announcement_badge: 'بيان هام وعاجل',
   announcement_date: '',
   announcement_title: 'تنويه هام بشأن مواعيد وإجراءات اختبارات التصفية',
-  announcement_text: 'تهيب إدارة مسابقة تاج الوقار لحفظ القرآن الكريم بجميع المتسابقين وأولياء الأمور الكرام الالتزام بالحضور في المواعيد المقررة لكل مستوى، مع إحضار أصل شهادة الميلاد والرقم القومي للمطابقة، ومتابعة حالة الطلب عبر بوابة المتابعة بالمنصة.',
+  announcement_text: 'تهيب إدارة المسابقة الكبرى لحفظ القرآن الكريم بجميع المتسابقين وأولياء الأمور الكرام الالتزام بالحضور في المواعيد المقررة لكل مستوى، مع إحضار أصل شهادة الميلاد والرقم القومي للمطابقة، ومتابعة حالة الطلب عبر بوابة المتابعة بالمنصة.',
   announcement_photo: '',
   announcement_btn_text: 'استمارة التسجيل والمتابعة',
   announcement_btn_url: '#/track',
@@ -1433,7 +1434,7 @@ function renderHome() {
             </div>
             <span class="text-xs text-gold-600 font-bold flex items-center gap-1.5 bg-gold-500/10 px-2.5 py-1 rounded-lg border border-gold-500/30">
               <span>🏛️</span>
-              <span>إدارة  — ${esc(s.org_name)}</span>
+              <span>إدارة المسابقة الكبرى — ${esc(s.org_name)}</span>
             </span>
           </div>
 
@@ -3223,7 +3224,7 @@ function renderLogin() {
       <div class="relative bg-cream-50 rounded-2xl border-t-4 border-gold-500 shadow-2xl w-full max-w-md p-8">
         <div class="text-center">
           <div class="w-14 h-14 mx-auto mb-2">${MUSHAF_SVG}</div>
-          <h1 class="font-amiri text-2xl text-pine-900 font-bold">لوحة إدارة مسابقة تاج الوقار</h1>
+          <h1 class="font-amiri text-2xl text-pine-900 font-bold">لوحة إدارة المسابقة الكبرى</h1>
         </div>
         <form id="loginForm" class="mt-6 space-y-4 text-xs">
           <div>
@@ -4649,7 +4650,7 @@ function renderNewsTab() {
               </span>
               <span id="ann_prev_date" class="text-xs text-ink/60 font-semibold">بتاريخ: ${esc(s.announcement_date || todayStr)}</span>
             </div>
-            <span class="text-xs text-gold-600 font-bold">🏛️ إدارة مسابقة تاج الوقار</span>
+            <span class="text-xs text-gold-600 font-bold">🏛️ إدارة المسابقة الكبرى</span>
           </div>
 
           <div id="ann_prev_grid" class="${s.announcement_photo ? 'grid md:grid-cols-12 gap-5 items-center' : ''}">
@@ -5921,11 +5922,10 @@ function exportRegsCsv() {
   toast('تم تصدير ملف CSV بنجاح', 'ok');
 }
 
-function exportRegsXlsx(fmt) {
-  const isXls = fmt === 'xls';
-  if (typeof XLSX === 'undefined') return toast('مكتبة Excel لم تُحمّل بعد، تأكد من الاتصال بالإنترنت وأعد المحاولة', 'err');
+/* ───── تجهيز بيانات التصدير (مشترك بين xlsx و xls) ───── */
+function buildExportModel() {
   const rows = filteredRegs();
-  if (!rows.length) return toast('لا توجد بيانات لتصديرها', 'err');
+  if (!rows.length) return null;
 
   const num = v => (v != null && v !== '' && !isNaN(+v)) ? +v : null;
   const avg = a => a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length * 100) / 100 : '—';
@@ -5936,17 +5936,6 @@ function exportRegsXlsx(fmt) {
     list.forEach(r => { const k = (fn(r) || '').toString().trim() || 'غير محدد'; m.set(k, (m.get(k) || 0) + 1); });
     return [...m.entries()].sort((a, b) => b[1] - a[1]);
   };
-
-  // تجميع المتسابقين حسب المستوى بنفس ترتيب المستويات في النظام
-  const groups = [];
-  const used = new Set();
-  (S.levels || []).forEach(l => {
-    const list = rows.filter(r => String(r.level_id) === String(l.id));
-    if (list.length) { groups.push({ name: l.name || ('مستوى ' + l.id), list }); list.forEach(r => used.add(r.id)); }
-  });
-  const rest = rows.filter(r => !used.has(r.id));
-  if (rest.length) groups.push({ name: 'بدون مستوى', list: rest });
-
   const stats = list => {
     const oral = list.map(r => num(r.oral_score)).filter(v => v != null);
     const wr = list.map(r => num(r.written_score)).filter(v => v != null);
@@ -5960,34 +5949,22 @@ function exportRegsXlsx(fmt) {
     };
   };
 
-  const headers = ['م', 'رقم التسجيل', 'الاسم الكامل', 'المستوى', 'الرقم القومي', 'تاريخ الميلاد', 'السن', 'القرية', 'ولي الأمر', 'الهاتف', 'الحالة', 'الشفوي', 'التحريري', 'النتيجة', 'الممتحن الأول', 'الممتحن الثاني'];
-  const wb = XLSX.utils.book_new();
-  const usedNames = new Set();
-  const sheetName = (n, fallback) => {
-    let base = String(n || fallback).replace(/[\[\]:*?\/\\]/g, ' ').trim().slice(0, 28) || fallback;
-    let nm = base, i = 2;
-    while (usedNames.has(nm.toLowerCase())) nm = base.slice(0, 26) + ' ' + (i++);
-    usedNames.add(nm.toLowerCase());
-    return nm;
-  };
-
-  // ───── ورقة الملخص العام ─────
-  const sumHead = ['المستوى', 'عدد المتسابقين', 'قيد المراجعة', 'مقبول', 'مرفوض', 'ناجح', 'راسب', 'نسبة النجاح من المقيّمين', 'متوسط الشفوي', 'متوسط التحريري', 'متوسط السن'];
-  const sumRows = groups.map(g => {
-    const x = stats(g.list);
-    return [g.name, x.total, x.pending, x.approved, x.rejected, x.pass, x.fail, pct(x.pass, x.pass + x.fail), avg(x.oral), avg(x.wr), avg(x.ages)];
+  // تجميع المتسابقين حسب المستوى بنفس ترتيب المستويات في النظام
+  const groupsRaw = [];
+  const used = new Set();
+  (S.levels || []).forEach(l => {
+    const list = rows.filter(r => String(r.level_id) === String(l.id));
+    if (list.length) { groupsRaw.push({ name: l.name || ('مستوى ' + l.id), list }); list.forEach(r => used.add(r.id)); }
   });
-  const all = stats(rows);
-  sumRows.push(['الإجمالي', all.total, all.pending, all.approved, all.rejected, all.pass, all.fail, pct(all.pass, all.pass + all.fail), avg(all.oral), avg(all.wr), avg(all.ages)]);
-  const wsSum = XLSX.utils.aoa_to_sheet([['ملخص المتسابقين حسب المستوى — ' + todayISO()], [], sumHead, ...sumRows]);
-  wsSum['!cols'] = [{ wch: 26 }, ...Array(10).fill({ wch: 16 })];
-  XLSX.utils.book_append_sheet(wb, wsSum, sheetName('ملخص المستويات', 'ملخص'));
+  const rest = rows.filter(r => !used.has(r.id));
+  if (rest.length) groupsRaw.push({ name: 'بدون مستوى', list: rest });
 
-  // ───── شيت لكل مستوى ─────
-  groups.forEach(g => {
+  const headers = ['م', 'رقم التسجيل', 'الاسم الكامل', 'المستوى', 'الرقم القومي', 'تاريخ الميلاد', 'السن', 'القرية', 'ولي الأمر', 'الهاتف', 'الحالة', 'الشفوي', 'التحريري', 'النتيجة', 'الممتحن الأول', 'الممتحن الثاني'];
+  const sumHead = ['المستوى', 'عدد المتسابقين', 'قيد المراجعة', 'مقبول', 'مرفوض', 'ناجح', 'راسب', 'نسبة النجاح من المقيّمين', 'متوسط الشفوي', 'متوسط التحريري', 'متوسط السن'];
+
+  const groups = groupsRaw.map(g => {
     const x = stats(g.list);
-    const left = [
-      ['تحليل المستوى', ''],
+    const info = [
       ['إجمالي المتسابقين', x.total],
       ['قيد المراجعة', x.pending + ' (' + pct(x.pending, x.total) + ')'],
       ['مقبول', x.approved + ' (' + pct(x.approved, x.total) + ')'],
@@ -6003,30 +5980,138 @@ function exportRegsXlsx(fmt) {
       ['متوسط السن', avg(x.ages)],
       ['أصغر / أكبر سن', x.ages.length ? Math.min(...x.ages) + ' / ' + Math.max(...x.ages) : '—']
     ];
-    const vil = [['القرية', 'العدد'], ...countBy(g.list, r => r.village)];
-    const exm = [['الممتحن الأول', 'العدد'], ...countBy(g.list, r => exName(r.examiner_id))];
-    const h = Math.max(left.length, vil.length, exm.length);
-    const top = [];
-    for (let i = 0; i < h; i++) {
-      top.push([...(left[i] || ['', '']), '', ...(vil[i] || ['', '']), '', ...(exm[i] || ['', ''])]);
-    }
-    const startRow = top.length + 1; // فهرس (يبدأ من 0) لصف رأس الجدول: بعد التحليل وسطر فارغ
     const body = g.list.map((r, i) => [
       i + 1, r.reg_no || '', r.full_name || '', r.level_name || g.name, String(r.national_id || ''), r.birth_date || '',
       num(r.age) != null ? +r.age : '', r.village || '', r.guardian_name || '', String(r.guardian_phone || ''),
       STATUS[r.status] || r.status || '', num(r.oral_score) != null ? +r.oral_score : '', num(r.written_score) != null ? +r.written_score : '',
       resTxt(r), exName(r.examiner_id) || '', exName(r.examiner_id_2) || ''
     ]);
-    const ws = XLSX.utils.aoa_to_sheet([...top, [], headers, ...body]);
-    ws['!cols'] = [{ wch: 26 }, { wch: 18 }, { wch: 30 }, { wch: 22 }, { wch: 18 }, { wch: 14 }, { wch: 8 }, { wch: 18 }, { wch: 22 }, { wch: 16 }, { wch: 14 }, { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 20 }, { wch: 20 }];
-    ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: startRow, c: 0 }, e: { r: startRow + body.length, c: headers.length - 1 } }) };
-    XLSX.utils.book_append_sheet(wb, ws, sheetName(g.name, 'مستوى'));
+    return {
+      name: g.name, stats: x, info,
+      villages: countBy(g.list, r => r.village),
+      examiners: countBy(g.list, r => exName(r.examiner_id)),
+      body
+    };
   });
 
-  // اتجاه الشيتات من اليمين لليسار
+  const sumRows = groups.map(g => {
+    const x = g.stats;
+    return [g.name, x.total, x.pending, x.approved, x.rejected, x.pass, x.fail, pct(x.pass, x.pass + x.fail), avg(x.oral), avg(x.wr), avg(x.ages)];
+  });
+  const all = stats(rows);
+  sumRows.push(['الإجمالي', all.total, all.pending, all.approved, all.rejected, all.pass, all.fail, pct(all.pass, all.pass + all.fail), avg(all.oral), avg(all.wr), avg(all.ages)]);
+
+  return { headers, sumHead, sumRows, groups, title: 'ملخص المتسابقين حسب المستوى — ' + todayISO() };
+}
+
+function makeSheetNamer() {
+  const usedNames = new Set();
+  return (n, fallback) => {
+    const base = String(n || fallback).replace(/[\[\]:*?\/\\]/g, ' ').trim().slice(0, 28) || fallback;
+    let nm = base, i = 2;
+    while (usedNames.has(nm.toLowerCase())) nm = base.slice(0, 26) + ' ' + (i++);
+    usedNames.add(nm.toLowerCase());
+    return nm;
+  };
+}
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+/* ───── ملف .xlsx جاهز بجداول Excel حقيقية (Table) وتنسيق مثل النموذج المعتمد ───── */
+async function writeXlsxWithTables(M, fname) {
+  const wb = new ExcelJS.Workbook();
+  wb.creator = 'مسابقة تاج الوقار';
+  wb.created = new Date();
+  const sheetName = makeSheetNamer();
+  const tableStyle = { theme: 'TableStyleMedium9', showRowStripes: true, showFirstColumn: false, showLastColumn: false, showColumnStripes: false };
+  const addTable = (ws, name, topLeft, colNames, rows) => ws.addTable({
+    name, displayName: name, ref: topLeft, headerRow: true, totalsRow: false, style: tableStyle,
+    columns: colNames.map(c => ({ name: c, filterButton: true })), rows
+  });
+  const rtl = ws => { ws.views = [{ rightToLeft: true, state: 'normal' }]; };
+
+  // ورقة الملخص
+  const wsSum = wb.addWorksheet(sheetName('ملخص المستويات', 'ملخص'));
+  rtl(wsSum);
+  wsSum.getCell('A1').value = M.title;
+  wsSum.getCell('A1').font = { bold: true, size: 14 };
+  [26.8, 16.8, 16.8, 16.8, 16.8, 16.8, 16.8, 19.8, 16.8, 16.8, 16.8].forEach((w, i) => { wsSum.getColumn(i + 1).width = w; });
+  addTable(wsSum, 'Summary', 'A3', M.sumHead, M.sumRows);
+
+  // شيت لكل مستوى: جداول التحليل بالأعلى ثم جدول المتسابقين
+  const widths = [26.8, 18.8, 30.8, 22.8, 18.8, 14.8, 16, 18.8, 22.8, 16.8, 14.8, 10.8, 10.8, 10.8, 20.8, 20.8];
+  M.groups.forEach((g, i) => {
+    const ws = wb.addWorksheet(sheetName(g.name, 'مستوى'));
+    rtl(ws);
+    widths.forEach((w, k) => { ws.getColumn(k + 1).width = w; });
+    const n = i + 1;
+    addTable(ws, 'Lvl' + n + '_Info', 'A1', ['تحليل المستوى', 'القيمة'], g.info);
+    addTable(ws, 'Lvl' + n + '_Village', 'D1', ['القرية', 'العدد'], g.villages);
+    addTable(ws, 'Lvl' + n + '_Examiner', 'G1', ['الممتحن الأول', 'عدد المتسابقين'], g.examiners);
+    const headerRow = Math.max(g.info.length, g.villages.length, g.examiners.length) + 3; // صف العنوان + سطر فارغ
+    addTable(ws, 'Lvl' + n + '_Data', 'A' + headerRow, M.headers, g.body);
+  });
+
+  const buf = await wb.xlsx.writeBuffer();
+  downloadBlob(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), fname + '.xlsx');
+}
+
+/* ───── ملف .xls القديم (Excel 97-2003) — بدون جداول، بفلتر عادي ───── */
+function writeXlsLegacy(M, fname, bookType) {
+  const wb = XLSX.utils.book_new();
+  const sheetName = makeSheetNamer();
+  const wsSum = XLSX.utils.aoa_to_sheet([[M.title], [], M.sumHead, ...M.sumRows]);
+  wsSum['!cols'] = [{ wch: 26 }, ...Array(10).fill({ wch: 16 })];
+  XLSX.utils.book_append_sheet(wb, wsSum, sheetName('ملخص المستويات', 'ملخص'));
+
+  M.groups.forEach(g => {
+    const left = [['تحليل المستوى', 'القيمة'], ...g.info];
+    const vil = [['القرية', 'العدد'], ...g.villages];
+    const exm = [['الممتحن الأول', 'عدد المتسابقين'], ...g.examiners];
+    const h = Math.max(left.length, vil.length, exm.length);
+    const top = [];
+    for (let i = 0; i < h; i++) top.push([...(left[i] || ['', '']), '', ...(vil[i] || ['', '']), '', ...(exm[i] || ['', ''])]);
+    const startRow = top.length + 1;
+    const ws = XLSX.utils.aoa_to_sheet([...top, [], M.headers, ...g.body]);
+    ws['!cols'] = [{ wch: 26 }, { wch: 18 }, { wch: 30 }, { wch: 22 }, { wch: 18 }, { wch: 14 }, { wch: 14 }, { wch: 18 }, { wch: 22 }, { wch: 16 }, { wch: 14 }, { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 20 }, { wch: 20 }];
+    ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: startRow, c: 0 }, e: { r: startRow + g.body.length, c: M.headers.length - 1 } }) };
+    XLSX.utils.book_append_sheet(wb, ws, sheetName(g.name, 'مستوى'));
+  });
   wb.Workbook = { Views: wb.SheetNames.map(() => ({ RTL: true })) };
-  XLSX.writeFile(wb, `متسابقو_المسابقة_حسب_المستوى_${todayISO()}.${isXls ? 'xls' : 'xlsx'}`, { bookType: isXls ? 'biff8' : 'xlsx', compression: true });
-  toast(isXls ? 'تم تصدير ملف Excel القديم (.xls) — شيت منفصل لكل مستوى' : 'تم تصدير ملف Excel — شيت منفصل لكل مستوى', 'ok');
+  XLSX.writeFile(wb, fname + (bookType === 'biff8' ? '.xls' : '.xlsx'), { bookType, compression: true });
+}
+
+async function exportRegsXlsx(fmt) {
+  const M = buildExportModel();
+  if (!M) return toast('لا توجد بيانات لتصديرها', 'err');
+  const fname = 'متسابقو_المسابقة_حسب_المستوى_' + todayISO();
+  try {
+    if (fmt === 'xls') {
+      if (typeof XLSX === 'undefined') return toast('مكتبة Excel لم تُحمّل بعد، تأكد من الاتصال بالإنترنت وأعد المحاولة', 'err');
+      writeXlsLegacy(M, fname, 'biff8');
+      toast('تم تصدير ملف Excel القديم (.xls) — شيت منفصل لكل مستوى', 'ok');
+      return;
+    }
+    if (typeof ExcelJS !== 'undefined') {
+      toast('جارٍ تجهيز ملف Excel…');
+      await writeXlsxWithTables(M, fname);
+      toast('تم تصدير ملف Excel جاهزًا بالجداول — شيت منفصل لكل مستوى', 'ok');
+    } else if (typeof XLSX !== 'undefined') {
+      writeXlsLegacy(M, fname, 'xlsx');
+      toast('تم التصدير (بدون تنسيق الجداول لتعذّر تحميل مكتبة التنسيق — أعد تحميل الصفحة)', 'ok');
+    } else {
+      toast('مكتبة Excel لم تُحمّل بعد، تأكد من الاتصال بالإنترنت وأعد المحاولة', 'err');
+    }
+  } catch (err) {
+    console.error(err);
+    toast('تعذر إنشاء ملف Excel: ' + (err.message || err), 'err');
+  }
 }
 
 function openAddRegModal() {
@@ -6034,7 +6119,7 @@ function openAddRegModal() {
     <div class="text-start">
       <div class="flex items-center justify-between pb-3 mb-4 border-b border-cream-200">
         <div>
-          <span class="text-xs text-gold-600 font-bold block">إدارة مسابقة تاج الوقار</span>
+          <span class="text-xs text-gold-600 font-bold block">إدارة المسابقة الكبرى</span>
           <h3 class="font-amiri text-2xl text-pine-900 font-bold">إضافة متسابق جديد بواسطة الإدارة</h3>
         </div>
         <button class="text-2xl text-ink/50 hover:text-ink font-bold leading-none" data-close>✕</button>
