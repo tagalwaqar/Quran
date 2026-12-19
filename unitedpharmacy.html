@@ -9775,7 +9775,7 @@ setInterval(refresh,1500);refresh();
 <style>
 body[data-view="opex"] #dashboard,body[data-view="radar"] #dashboard,body[data-view="feedback"] #dashboard,body[data-view="opex"] #filterBar,body[data-view="radar"] #filterBar,body[data-view="feedback"] #filterBar,body[data-view="opex"] #welcomeScreen,body[data-view="radar"] #welcomeScreen,body[data-view="feedback"] #welcomeScreen,body[data-view="opex"] header.topbar,body[data-view="radar"] header.topbar,body[data-view="feedback"] header.topbar,body[data-view="opex"] #toTop,body[data-view="radar"] #toTop,body[data-view="feedback"] #toTop{display:none!important}
 #viewBack{position:sticky;top:0;z-index:300;display:flex;align-items:center;gap:14px;padding:10px 16px;background:var(--bg-card);border-bottom:1px solid var(--border)}#viewBack[hidden]{display:none}#viewBack button{font:700 13px Cairo,sans-serif;padding:8px 14px;border-radius:8px;border:1px solid var(--border);background:var(--bg-main);color:var(--text-white);cursor:pointer}#viewBack b{font-size:14px;color:var(--text-white)}
-#dhSec{margin:0 0 20px}#dhSec h4{font-size:13px;margin:16px 0 6px;color:var(--text-light)}.dhNote{font-size:12px;color:var(--text-gray);margin:6px 0}.dhBar{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.dhBar button{font:600 12px Cairo,sans-serif;padding:6px 12px;border-radius:99px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-light);cursor:pointer}.dhBar button.on{background:var(--accent);color:#fff;border-color:var(--accent)}#dhSum{font-size:13px;margin:8px 0;line-height:1.9}
+#dhSec{margin:0 0 20px}#dhSec h4{font-size:13px;margin:16px 0 6px;color:var(--text-light)}.dhDet>summary{cursor:pointer;list-style:none;font-weight:800;font-size:15px;padding:4px 2px;display:flex;align-items:center;justify-content:space-between;color:var(--text-white)}.dhDet>summary::-webkit-details-marker{display:none}.dhDet>summary small{font-weight:600;font-size:11px;color:var(--text-gray);margin-inline-start:8px}.dhDet>summary::after{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s;opacity:.7}.dhDet[open]>summary::after{transform:rotate(-135deg)}.dhBody{padding-top:6px}.dhNote{font-size:12px;color:var(--text-gray);margin:6px 0}.dhBar{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.dhBar button{font:600 12px Cairo,sans-serif;padding:6px 12px;border-radius:99px;border:1px solid var(--border);background:var(--bg-card);color:var(--text-light);cursor:pointer}.dhBar button.on{background:var(--accent);color:#fff;border-color:var(--accent)}#dhSum{font-size:13px;margin:8px 0;line-height:1.9}
 .dhChart{display:flex;align-items:flex-end;gap:5px;height:190px;padding-top:6px}.dhScroll{overflow-x:auto;touch-action:pan-y;user-select:none;padding-bottom:4px}.dhCol{flex:1 1 0;min-width:30px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px;cursor:pointer;opacity:.38;font-size:10px}.dhCol.on{opacity:1}#dhHr .dhCol{cursor:default;min-width:0}.dhBx{flex:1 1 0;min-height:0;width:100%;display:flex;align-items:flex-end}.dhCol i{display:block;flex:none;width:100%;background:var(--accent);border-radius:5px 5px 0 0}.dhVal{font-size:10px;color:var(--text-gray);white-space:nowrap}.dhLab{font-size:11px;color:var(--text-light)}.dhCol small{font-size:9px;color:var(--text-dim)}
 </style>
 <script>
@@ -9783,18 +9783,21 @@ body[data-view="opex"] #dashboard,body[data-view="radar"] #dashboard,body[data-v
 var host=document.getElementById('categoryDivisionSection'),grid=document.getElementById('pharmGrid');if(!host||!grid)return;
 var esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),n=v=>Math.round(v).toLocaleString('en-US');
 var ORDER=[6,0,1,2,3,4,5],NAMES=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
-var selWd=new Set(),selDt=new Set(),mode='total',rows=[],drag=null;
+var selWd=new Set(),selDt=new Set(),mode='total',rows=[],drag=null,rowsSrc=null,snap=null,dirty=true,tmr=null;
 var sec=document.createElement('section');sec.id='dhSec';sec.className='chart-card';
-sec.innerHTML='<div class="section-title"><h3>المبيعات حسب اليوم والساعة</h3></div><p class="dhNote">اضغط على يوم من أيام الأسبوع لتحديده، ثم اضغط أو اسحب على تواريخ لتفصيلها بالساعة.</p><div class="dhBar"><button type="button" data-m="total" class="on">الإجمالي</button><button type="button" data-m="avg">المتوسط</button><button type="button" data-clear="1">مسح التحديد</button></div><div id="dhSum"></div><h4>أيام الأسبوع</h4><div id="dhWd" class="dhChart"></div><h4>كل يوم لوحده</h4><div id="dhDt" class="dhChart dhScroll"></div><h4>بالساعة</h4><div id="dhHr" class="dhChart"></div>';
+sec.innerHTML='<details id="dhDet" class="dhDet"><summary>📊 المبيعات حسب اليوم والساعة <small>(اضغط للفتح)</small></summary><div class="dhBody"><p class="dhNote">اضغط على يوم من أيام الأسبوع لتحديده، ثم اضغط أو اسحب على تواريخ لتفصيلها بالساعة.</p><div class="dhBar"><button type="button" data-m="total" class="on">الإجمالي</button><button type="button" data-m="avg">المتوسط</button><button type="button" data-clear="1">مسح التحديد</button><button type="button" data-xl="1">📥 تصدير Excel</button></div><div id="dhSum"></div><h4>أيام الأسبوع</h4><div id="dhWd" class="dhChart"></div><h4>كل يوم لوحده</h4><div id="dhDt" class="dhChart dhScroll"></div><h4>بالساعة</h4><div id="dhHr" class="dhChart"></div></div></details>';
 host.before(sec);
 var $=i=>sec.querySelector('#'+i);
 function bars(el,items,opt){var mx=Math.max(1,...items.map(i=>i.v));
  el.innerHTML=items.map(i=>'<div class="dhCol'+(i.on?' on':'')+'" '+(i.attr||'')+' title="'+esc(i.t)+'"><span class="dhVal">'+(opt.val?n(i.v):'')+'</span><div class="dhBx"><i style="height:'+Math.max(2,Math.max(0,i.v)/mx*100)+'%"></i></div><span class="dhLab">'+esc(i.l)+'</span>'+(i.s?'<small>'+esc(i.s)+'</small>':'')+'</div>').join('')}
 function draw(){
+ if(!sec.querySelector('#dhDet').open){dirty=true;return}
+ dirty=false;
  var d;try{d=getFilteredData()}catch(e){return}
- rows=((d&&d.upRows)||[]).map(r=>{var x=normalizeRow(r);return x.dateObj&&x.dateObj.dayStr?{d:x.dateObj.dayStr,h:x.hour,v:+x.net||0}:null}).filter(Boolean);
- rows.forEach(r=>{r.w=new Date(r.d+'T00:00:00Z').getUTCDay()});
- sec.style.display=rows.length?'':'none';if(!rows.length)return;
+ var ur=(d&&d.upRows)||[];
+ if(ur!==rowsSrc){rowsSrc=ur;rows=ur.map(r=>{var x=normalizeRow(r);return x.dateObj&&x.dateObj.dayStr?{d:x.dateObj.dayStr,h:x.hour,v:+x.net||0}:null}).filter(Boolean);
+  rows.forEach(r=>{r.w=new Date(r.d+'T00:00:00Z').getUTCDay()})}
+ if(!rows.length){$('dhSum').textContent='لا توجد بيانات';['dhWd','dhDt','dhHr'].forEach(i=>$(i).innerHTML='');snap=null;return}
  var days=new Set(rows.map(r=>r.d)),inWd=r=>!selWd.size||selWd.has(r.w);
  [...selDt].forEach(x=>{if(!days.has(x))selDt.delete(x)});
  var tot={},cnt={};rows.forEach(r=>{tot[r.w]=(tot[r.w]||0)+r.v});
@@ -9808,17 +9811,25 @@ function draw(){
  var div=mode==='avg'?Math.max(1,sd.size):1,pk=hr.indexOf(Math.max(...hr)),sum=scope.reduce((a,r)=>a+r.v,0);
  bars($('dhHr'),hr.map((v,h)=>({v:v/div,l:h+'',on:true,t:h+':00 — '+n(v/div)+' ريال'})),{val:0});
  $('dhSum').innerHTML='<b>'+sd.size+'</b> يوم · إجمالي <b>'+n(sum)+'</b> ريال · متوسط اليوم <b>'+n(sd.size?sum/sd.size:0)+'</b>'+(Math.max(...hr)>0?' · أعلى ساعة <b>'+pk+':00</b>':' · لا توجد بيانات وقت في الملف')+(unk?' · '+n(unk)+' ريال بدون وقت':'')+(selDt.size?' · محدد: تواريخ':selWd.size?' · محدد: أيام أسبوع':'');
+ snap={tot:tot,cnt:cnt,bd:bd,dl:dl,hr:hr,div:div,unk:unk};
 }
 sec.addEventListener('click',e=>{var b=e.target.closest('button'),c=e.target.closest('[data-w]');
  if(b&&b.dataset.m){mode=b.dataset.m;sec.querySelectorAll('[data-m]').forEach(x=>x.classList.toggle('on',x===b));draw()}
  else if(b&&b.dataset.clear){selWd.clear();selDt.clear();draw()}
+ else if(b&&b.dataset.xl){if(!snap||!window.UPX)return;var r2=v=>Math.round(v*100)/100,S=snap;
+  UPX.saveSheets([
+   {name:'أيام الأسبوع',rows:[['اليوم','عدد الأيام','إجمالي المبيعات','متوسط اليوم']].concat(ORDER.map(w=>[NAMES[w],S.cnt[w]||0,r2(S.tot[w]||0),r2(S.cnt[w]?(S.tot[w]||0)/S.cnt[w]:0)]))},
+   {name:'كل يوم',rows:[['التاريخ','اليوم','المبيعات']].concat(S.dl.map(x=>[x,NAMES[new Date(x+'T00:00:00Z').getUTCDay()],r2(S.bd[x])]))},
+   {name:'بالساعة',rows:[['الساعة',mode==='avg'?'متوسط المبيعات':'إجمالي المبيعات']].concat(S.hr.map((v,h)=>[h,r2(v/S.div)]),S.unk?[['بدون وقت',r2(S.unk)]]:[])}
+  ],'sales_by_day_hour_'+new Date().toISOString().slice(0,10)+'.xlsx')}
  else if(c){var w=+c.dataset.w;selWd.has(w)?selWd.delete(w):selWd.add(w);selDt.clear();draw()}});
 var dt=$('dhDt');
-function hit(e){var t=document.elementFromPoint(e.clientX,e.clientY),c=t&&t.closest&&t.closest('[data-d]');if(c&&dt.contains(c)){var x=c.dataset.d;if(drag==='add')selDt.add(x);else selDt.delete(x);return true}}
+function hit(e){var t=document.elementFromPoint(e.clientX,e.clientY),c=t&&t.closest&&t.closest('[data-d]');if(c&&dt.contains(c)){var x=c.dataset.d;if(drag==='add'){if(selDt.has(x))return false;selDt.add(x)}else{if(!selDt.has(x))return false;selDt.delete(x)}return true}}
 dt.addEventListener('pointerdown',e=>{var c=e.target.closest('[data-d]');if(!c)return;drag=selDt.has(c.dataset.d)?'del':'add';hit(e);draw()});
 dt.addEventListener('pointermove',e=>{if(drag&&hit(e))draw()});
 addEventListener('pointerup',()=>{drag=null});
-new MutationObserver(draw).observe(grid,{childList:true});draw();
+new MutationObserver(function(){dirty=true;clearTimeout(tmr);tmr=setTimeout(draw,400)}).observe(grid,{childList:true});
+sec.querySelector('#dhDet').addEventListener('toggle',function(){if(this.open&&dirty)draw()});
 })();
 </script>
 <script>
@@ -9889,7 +9900,7 @@ var TXT={
   noA:'لا توجد بيانات داخل الفترة (أ) — تأكد إن الملف يغطي هذه الفترة.',
   noB:'لا توجد بيانات داخل الفترة (ب) — تأكد إن الملف يغطي هذه الفترة (مثلاً بيانات السنة السابقة).',
   pick:'اختر الفترتين (أ) و(ب) لعرض المقارنة والنمو.',empty:'ارفع ملف المبيعات أولاً',calc:'⏳ جاري حساب المقارنة…',
-  wdT:'المبيعات حسب أيام الأسبوع — مقارنة الفترتين (7 أيام فقط)',wdY:'إجمالي المبيعات',wdAvg:'متوسط/يوم',
+  trT:'اتجاه المبيعات (Trend) — مقارنة الفترتين يوم بيوم',dayNo:'اليوم رقم',wdT:'المبيعات حسب أيام الأسبوع — مقارنة الفترتين (7 أيام فقط)',wdY:'إجمالي المبيعات',wdAvg:'متوسط/يوم',
   dayT:'📋 جدول المبيعات يوم بيوم — اضغط للفتح',dayCsv:'تصدير الجدول اليومي Excel',dn:'#',dt:'التاريخ',sl:'المبيعات',
   cap:'تم عرض أول 400 يوم فقط.',wd:['السبت','الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة'],
   A:'أ',B:'ب',sub:'أ',subB:'ب'},
@@ -9899,7 +9910,7 @@ var TXT={
   noA:'No data inside Period (A) — make sure the file covers this period.',
   noB:'No data inside Period (B) — make sure the file covers this period (e.g. last year’s data).',
   pick:'Pick Period (A) and Period (B) to see the comparison and growth.',empty:'Upload the sales file first',calc:'⏳ Calculating comparison…',
-  wdT:'Sales by day of week — both periods (7 days only)',wdY:'Total sales',wdAvg:'Avg/day',
+  trT:'Sales trend — day by day, both periods',dayNo:'Day #',wdT:'Sales by day of week — both periods (7 days only)',wdY:'Total sales',wdAvg:'Avg/day',
   dayT:'📋 Day-by-day sales table — click to open',dayCsv:'Export daily table Excel',dn:'#',dt:'Date',sl:'Sales',
   cap:'Showing the first 400 days only.',wd:['Saturday','Sunday','Monday','Tuesday','Wednesday','Thursday','Friday'],
   A:'A',B:'B'}
@@ -10012,6 +10023,8 @@ function create(cfg){
   }).join('');
   return warn+tiles
    +'<div class="upg-tbl-wrap"><table><thead><tr><th>'+t.ind+'</th><th>'+t.ca+'</th><th>'+t.cb+'</th><th>'+t.diff+'</th><th>'+t.gr+'</th></tr></thead><tbody>'+rowsHtml+'</tbody></table></div>'
+   +'<div class="upg-chart-t">'+t.trT+'</div>'
+   +'<div class="upg-chart"><canvas id="'+cfg.id+'Tr"></canvas></div>'
    +'<div class="upg-chart-t">'+t.wdT+'</div>'
    +'<div class="upg-chart"><canvas id="'+cfg.id+'Ch"></canvas></div>'
    +'<details class="upg-dayd" id="'+cfg.id+'Day"><summary>'+t.dayT+'</summary><div class="upg-dbody" id="'+cfg.id+'DayBody"></div></details>';
@@ -10030,6 +10043,19 @@ function create(cfg){
    plugins:{legend:{labels:{color:'#94a3b8'}},
     tooltip:{callbacks:{label:function(c){var av=c.datasetIndex?ab[c.dataIndex]:aa[c.dataIndex];return ' '+c.dataset.label.split(':')[0]+': '+NUM(c.parsed.y,2)+' ('+t.wdAvg+': '+NUM(av,2)+')'}}}},
    scales:{x:{ticks:{color:'#94a3b8'}},y:{beginAtZero:true,ticks:{color:'#94a3b8'},title:{display:true,text:t.wdY,color:'#94a3b8'}}}}});
+ }
+ var chartT=null;
+ function drawTrend(res){
+  var el=document.getElementById(cfg.id+'Tr');
+  if(chartT){try{chartT.destroy()}catch(e){}chartT=null}
+  if(!el||!window.Chart)return;
+  var t=T(),d=dayRows(res),L=d.rows.map(function(r){return r[0]});
+  chartT=new Chart(el,{type:'line',data:{labels:L,datasets:[
+   {label:t.A+': '+st.aF+' → '+st.aT,data:d.rows.map(function(r){return r[2]}),borderColor:'rgba(20,184,166,1)',backgroundColor:'rgba(20,184,166,.15)',borderWidth:2,pointRadius:L.length>60?0:3,tension:.3,spanGaps:false,fill:true},
+   {label:t.B+': '+st.bF+' → '+st.bT,data:d.rows.map(function(r){return r[4]}),borderColor:'rgba(245,158,11,1)',backgroundColor:'rgba(245,158,11,.10)',borderWidth:2,pointRadius:L.length>60?0:3,tension:.3,spanGaps:false}
+  ]},options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},
+   plugins:{legend:{labels:{color:'#94a3b8'}},tooltip:{callbacks:{title:function(it){var r=d.rows[it[0].dataIndex];return t.dayNo+' '+r[0]+(r[1]?' · '+t.A+': '+r[1]:'')+(r[3]?' · '+t.B+': '+r[3]:'')},label:function(c){return ' '+c.dataset.label.split(':')[0]+': '+NUM(c.parsed.y,2)}}}},
+   scales:{x:{ticks:{color:'#94a3b8',maxTicksLimit:16},title:{display:true,text:t.dayNo,color:'#94a3b8'}},y:{beginAtZero:true,ticks:{color:'#94a3b8'},title:{display:true,text:t.wdY,color:'#94a3b8'}}}}});
  }
  /* الجدول اليومي: بيتبني فقط عند الفتح */
  function dayRows(res){
@@ -10069,6 +10095,7 @@ function create(cfg){
   var box=document.getElementById(cfg.id+'Res');if(!box)return;
   box.innerHTML=results(res);
   drawChart(res);
+  drawTrend(res);
   var det=document.getElementById(cfg.id+'Day');
   if(det){det.addEventListener('toggle',function(){if(det.open)fillDay(res)})}
  }
@@ -10076,6 +10103,7 @@ function create(cfg){
   var h=host();if(!h)return;
   var t=T();
   if(chart){try{chart.destroy()}catch(e){}chart=null}
+  if(chartT){try{chartT.destroy()}catch(e){}chartT=null}
   var rows=[];try{rows=cfg.getRows()||[]}catch(e){rows=[]}
   if(!rows.length){h.innerHTML='<div class="upg"><div class="upg-empty">'+esc(isEn()&&cfg.emptyEn?cfg.emptyEn:(cfg.empty&&!isEn()?cfg.empty:t.empty))+'</div></div>';return}
   if(!st.init)defaults(rows);
