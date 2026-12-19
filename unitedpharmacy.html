@@ -1335,6 +1335,27 @@
 #opexView .filter-row .fsel{min-width:100%}}
 
 
+
+/* ===== FIX: كروت الصيادلة (تداخل الرسوم + أزرار التصدير) + فلتر التاريخ ===== */
+#opexView .ph-grid{grid-template-columns:repeat(auto-fill,minmax(340px,1fr));align-items:start}
+#opexView .ph-card{min-width:0;overflow:hidden}
+#opexView .ph-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+#opexView .ph-kpis .kpi{min-height:0!important;height:auto;padding:10px!important;min-width:0}
+#opexView .ph-kpis .kpi-val{font-size:14px!important;line-height:1.35}
+#opexView .ph-kpi-wide{grid-column:1/-1}
+#opexView .ph-charts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px;align-items:start}
+#opexView .ph-chart-cell{min-width:0;overflow:hidden}
+#opexView .ph-chart-lb{font-size:10px;color:var(--tl);margin-bottom:4px}
+#opexView .ph-chart-box{position:relative;width:100%;height:130px;overflow:hidden}
+#opexView .ph-chart-box canvas{max-width:100%!important}
+#opexView .ph-chart-cell .up-xp{flex-wrap:wrap;justify-content:flex-start;gap:4px;margin:0 0 4px}
+#opexView .ph-chart-cell .up-xp button{padding:2px 7px;font-size:9px;border-radius:6px}
+@media(max-width:600px){#opexView .ph-grid{grid-template-columns:minmax(0,1fr)}}
+#opexView .ox-date-filter{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:3px 8px;border:1px solid #31445d;border-radius:10px;background:#101c2d}
+#opexView .ox-date-filter label{font-size:11px;color:var(--tl);font-weight:700}
+#opexView .ox-date-filter .ox-date-ic{font-size:13px}
+#opexView .ox-date-input{min-height:30px!important;padding:3px 8px;color-scheme:dark;cursor:pointer}
+#opexView .ox-date-clear{color:#fca5a5;border-color:rgba(239,68,68,.35)}
 </style>
 <style id="admin-modal-contrast-fix">
 /* High-contrast administration login and editor */
@@ -2077,6 +2098,14 @@
 <option value="Insurance">تأمين | Insurance</option>
 <option value="Online">أونلاين | Online</option>
 </select>
+<div class="ox-date-filter" id="oxDateFilter" title="اختر يوم واحد (من فقط)، أو فترة (من - إلى)">
+<span class="ox-date-ic">📅</span>
+<label for="fDateFrom">من</label>
+<input class="fsel ox-date-input" id="fDateFrom" onchange="ox_onDateChange()" type="date"/>
+<label for="fDateTo">إلى</label>
+<input class="fsel ox-date-input" id="fDateTo" onchange="ox_onDateChange()" type="date"/>
+<button class="btn btn-s btn-sm ox-date-clear" id="clearDatesBtn" onclick="ox_clearDates()" style="display:none" title="إلغاء فلتر التاريخ" type="button">✕ إلغاء التاريخ</button>
+</div>
 </div>
 <button class="btn btn-s btn-sm" id="resetFiltersBtn" onclick="ox_resetFilters()" title="إعادة ضبط كل الفلاتر">↺ <span class="reset-label">إعادة ضبط</span></button>
 <div aria-label="التنبيهات" class="bell-wrap" id="bellWrap" onclick="ox_showAlerts()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();ox_showAlerts();}" role="button" tabindex="0">🔔<span class="bell-badge" id="bellCount">0</span></div>
@@ -7166,8 +7195,44 @@ function ox_buildFilters(){
   var fm=document.getElementById('fMonth');
   fm.innerHTML='<option value="">'+(lang==='ar'?'كل الأشهر':'All Months')+'</option>';
   ms.forEach(function(m){var o=document.createElement('option');o.value=m;o.textContent=m;fm.appendChild(o);});
+  var keys=ox_raw.map(function(r){return ox_dateKey(ox_gv(r,'InvoiceDate'));}).filter(Boolean).sort();
+  ['fDateFrom','fDateTo'].forEach(function(id){
+    var el=document.getElementById(id);if(!el)return;
+    if(keys.length){el.min=keys[0];el.max=keys[keys.length-1];}
+  });
 }
 
+function ox_dateKey(v){
+  if(v==null||v==='')return '';
+  if(v instanceof Date){
+    if(isNaN(v.getTime()))return '';
+    var utcMidnight=v.getUTCHours()===0&&v.getUTCMinutes()===0&&v.getUTCSeconds()===0;
+    var y=utcMidnight?v.getUTCFullYear():v.getFullYear(),m=(utcMidnight?v.getUTCMonth():v.getMonth())+1,d=utcMidnight?v.getUTCDate():v.getDate();
+    return y+'-'+(m<10?'0':'')+m+'-'+(d<10?'0':'')+d;
+  }
+  var t=String(v).trim();
+  if(/^\d{4}-\d{2}-\d{2}/.test(t))return t.slice(0,10);
+  var dt=new Date(t);
+  return isNaN(dt.getTime())?'':ox_dateKey(dt);
+}
+function ox_dateRange(){
+  var f=(document.getElementById('fDateFrom')||{}).value||'';
+  var t=(document.getElementById('fDateTo')||{}).value||'';
+  if(f&&!t)t=f;            // يوم واحد
+  if(t&&!f)f=t;            // يوم واحد
+  if(f&&t&&f>t){var x=f;f=t;t=x;}
+  return {from:f,to:t,active:!!(f&&t)};
+}
+function ox_onDateChange(){
+  var b=document.getElementById('clearDatesBtn');
+  var r=ox_dateRange();if(b)b.style.display=r.active?'inline-flex':'none';
+  ox_applyAndRender();
+}
+function ox_clearDates(){
+  ['fDateFrom','fDateTo'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});
+  var b=document.getElementById('clearDatesBtn');if(b)b.style.display='none';
+  ox_applyAndRender();
+}
 function ox_applyFilters(){
   var branch=document.getElementById('fBranch').value;
   var month=document.getElementById('fMonth').value;
@@ -7178,6 +7243,8 @@ function ox_applyFilters(){
     var qms=qm[activeQuarter];
     d=d.filter(function(r){var dt=new Date(ox_gv(r,'InvoiceDate'));return dt&&qms.indexOf(dt.getMonth()+1)>=0;});
   }
+  var dr=ox_dateRange();
+  if(dr.active)d=d.filter(function(r){var k=ox_dateKey(ox_gv(r,'InvoiceDate'));return k&&k>=dr.from&&k<=dr.to;});
   if(branch)d=d.filter(function(r){return String(ox_gv(r,'BranchCode')||'').trim()===branch;});
   if(month)d=d.filter(function(r){return String(ox_gv(r,'MONTHS')||'').trim()===month;});
   if(cat&&cat!=='all')d=d.filter(function(r){
@@ -7198,12 +7265,16 @@ function ox_updateFilterSummary(){
   if(m&&m.value)tags.push((lang==='ar'?'الشهر: ':'Month: ')+m.options[m.selectedIndex].text);
   if(c&&c.value&&c.value!=='all')tags.push((lang==='ar'?'النوع: ':'Type: ')+c.options[c.selectedIndex].text);
   if(activeQuarter)tags.push('Q'+activeQuarter);
+  var dr=ox_dateRange();
+  if(dr.active)tags.push(dr.from===dr.to?((lang==='ar'?'اليوم: ':'Day: ')+dr.from):((lang==='ar'?'الفترة: ':'Period: ')+dr.from+' → '+dr.to));
   el.innerHTML=tags.length?'<span>'+(lang==='ar'?'الفلاتر النشطة':'Active filters')+':</span>'+tags.map(function(x){return '<span class="filter-chip">'+x+'</span>';}).join(''):'';
 }
 function ox_resetFilters(){
   ['fBranch','fMonth'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});
   var c=document.getElementById('fCat');if(c)c.value='all';
   activeQuarter=0;
+  ['fDateFrom','fDateTo'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});
+  var cdb=document.getElementById('clearDatesBtn');if(cdb)cdb.style.display='none';
   ['qAll','q1','q2','q3','q4'].forEach(function(id,i){var el=document.getElementById(id);if(el)el.classList.toggle('active',i===0);});
   ox_applyAndRender();
 }
@@ -7688,15 +7759,15 @@ function ox_renderCashier(){
         +'<div><div class="ph-name">'+d.ph.trim()+'</div>'
         +'<div class="ph-grade"><span class="'+ox_grClass(d.sc)+'">'+ox_grLetter(d.sc)+' ('+d.sc+'%)</span></div></div>'
       +'</div>'
-      +'<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:12px">'
+      +'<div class="ph-kpis">'
         +'<div class="kpi" style="padding:10px"><div class="kpi-lb" style="font-size:9px">'+ox_t('totalSales')+'</div><div class="kpi-val" style="font-size:15px;color:'+c+'">'+ox_fmt(d.s)+'</div></div>'
         +'<div class="kpi" style="padding:10px"><div class="kpi-lb" style="font-size:9px">'+ox_t('invCount')+'</div><div class="kpi-val" style="font-size:15px">'+ox_fmtI(d.ic)+'</div></div>'
         +'<div class="kpi" style="padding:10px"><div class="kpi-lb" style="font-size:9px">'+ox_t('avgInv')+'</div><div class="kpi-val" style="font-size:15px">'+ox_fmt(d.ai)+'</div></div>'
-        +'<div class="kpi" style="padding:10px;grid-column:1/-1"><div class="kpi-lb" style="font-size:9px">'+ox_t('avgItems')+'</div><div class="kpi-val" style="font-size:15px">'+d.bsu.toFixed(2)+'</div></div>'
+        +'<div class="kpi ph-kpi-wide" style="padding:10px"><div class="kpi-lb" style="font-size:9px">'+ox_t('avgItems')+'</div><div class="kpi-val" style="font-size:15px">'+d.bsu.toFixed(2)+'</div></div>'
       +'</div>'
-      +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'
-        +'<div><div style="font-size:9.5px;color:var(--tl);margin-bottom:3px">توزيع النوع</div><div style="height:100px"><canvas id="'+cid+'"></canvas></div></div>'
-        +'<div><div style="font-size:9.5px;color:var(--tl);margin-bottom:3px">'+ox_t('hourly')+'</div><div style="height:100px"><canvas id="'+hid+'"></canvas></div></div>'
+      +'<div class="ph-charts">'
+        +'<div class="ph-chart-cell"><div class="ph-chart-lb">توزيع النوع</div><div class="ph-chart-box"><canvas id="'+cid+'"></canvas></div></div>'
+        +'<div class="ph-chart-cell"><div class="ph-chart-lb">'+ox_t('hourly')+'</div><div class="ph-chart-box"><canvas id="'+hid+'"></canvas></div></div>'
       +'</div>'
       +'<div style="display:flex;gap:8px;margin-top:10px;font-size:9.5px;flex-wrap:wrap">'
         +'<span style="color:#10b981">💵 '+ox_fmt(d.cashS)+'</span>'
