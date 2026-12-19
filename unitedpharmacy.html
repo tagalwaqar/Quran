@@ -9270,8 +9270,20 @@ var VIEWS={navBtnFeedback:1,navBtnRadar:1,navBtnOpex:1};
 nav.querySelectorAll('.sd-item[data-t]').forEach(function(b){b.onclick=function(){var id=b.dataset.t,o=document.getElementById(id);open(false);if(!o)return;setTimeout(function(){if(VIEWS[id]&&o.classList.contains('active')&&typeof switchMainView==='function')switchMainView('dashboard');else o.click();sync()},60)}});
 var ob=new MutationObserver(sync);SEC.forEach(function(s){s.i.forEach(function(x){var o=document.getElementById(x[0]);if(o)ob.observe(o,{attributes:true,attributeFilter:['class']})})});
 sync();
+var tab=document.createElement('button');tab.type='button';tab.id='upSideTab';tab.setAttribute('aria-label','\u0627\u0644\u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u062c\u0627\u0646\u0628\u064a\u0629');
+tab.innerHTML='<span class="tb-ic">\u2630</span><span class="tb-tx">\u0627\u0644\u0642\u0627\u0626\u0645\u0629</span>';
+tab.onclick=function(){open(!wrap.classList.contains('open'))};
+document.body.appendChild(tab);
 })();
 </script>
+<style id="up-side-tab-css">
+#upSideTab{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:8800;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px;border:1px solid rgba(255,255,255,.18);border-right:0;border-radius:14px 0 0 14px;background:linear-gradient(180deg,#14307f,#0d1f5c);color:#e8edff;box-shadow:-4px 6px 22px rgba(0,0,0,.35);cursor:pointer;font-family:inherit;transition:padding .2s,background .2s}
+#upSideTab:hover{padding-inline:10px;background:linear-gradient(180deg,#1b46b8,#12308f)}
+#upSideTab .tb-ic{font-size:18px;line-height:1}
+#upSideTab .tb-tx{writing-mode:vertical-rl;font-size:11px;font-weight:800;letter-spacing:.5px}
+#upSideWrap.open~#upSideTab{display:none}
+@media print{#upSideTab{display:none}}
+</style>
 <style id="up-xp-css">
 .up-xp{display:flex;gap:6px;justify-content:flex-end;align-items:center;margin:0 0 8px}
 .up-xp button{border:1px solid var(--border);background:var(--bg-card);color:var(--text-light);border-radius:8px;padding:4px 11px;font:inherit;font-size:11px;font-weight:700;cursor:pointer;transition:.15s}
@@ -9378,9 +9390,12 @@ function applyRole(r){
   var b=nav.querySelector('.sd-brand b');if(b&&r.t==='branch')b.textContent=r.name;
   var sm=nav.querySelector('.sd-brand small');if(sm&&r.t==='branch')sm.textContent='BRANCH '+r.branch;
   nav.insertAdjacentHTML('beforeend','<button type="button" class="sd-item" id="sdLogout" style="margin-top:14px"><span class="ic">🚪</span><span>تسجيل الخروج</span></button>');
-  document.getElementById('sdLogout').onclick=function(){try{sessionStorage.removeItem(SK)}catch(e){}location.reload()}}
+  document.getElementById('sdLogout').onclick=function(){try{sessionStorage.removeItem(SK)}catch(e){}location.reload()};
+   if(r.t==='branch'){var items=nav.querySelectorAll('.sd-items'),box2=items[items.length-1];
+    if(box2&&!document.getElementById('sdAdminLogin')){box2.insertAdjacentHTML('beforeend','<button type="button" class="sd-item" id="sdAdminLogin"><span class="ic">\uD83D\uDD10</span><span>\u062f\u062e\u0648\u0644 \u0627\u0644\u0625\u062f\u0627\u0631\u0629</span></button>');
+     document.getElementById('sdAdminLogin').onclick=function(){try{sessionStorage.removeItem(SK);sessionStorage.setItem('up_want_admin','1')}catch(e){}location.reload()}}}}
  try{if(typeof currentDataset!=='undefined'&&currentDataset&&currentDataset.allRows)renderDashboard()}catch(e){}}
-function showForm(){$('gtLoad').style.display='none';$('gtForm').style.display='block';gate.classList.add('show')}
+function showForm(){$('gtLoad').style.display='none';$('gtForm').style.display='block';gate.classList.add('show');try{if(sessionStorage.getItem('up_want_admin')==='1'){sessionStorage.removeItem('up_want_admin');if(!adminMode)$('gtSw').click()}}catch(e){}}
 var adminMode=false;
 $('gtSw').onclick=function(){adminMode=!adminMode;$('gtBr').style.display=adminMode?'none':'';$('gtAd').style.display=adminMode?'':'none';$('gtSw').textContent=adminMode?'دخول الصيدلية':'دخول الإدارة';$('gtMsg').textContent=''};
 $('gtForm').onsubmit=async function(e){e.preventDefault();var m=$('gtMsg');m.textContent='';var pw=$('gtP').value;
