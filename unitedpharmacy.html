@@ -7990,17 +7990,21 @@ function ox_renderForecast(){
   var p=document.getElementById('p-forecast');
   var ld=function(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
   var sv=function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-  var g=+ld('up_fc_growth',10),man=ld('up_fc_base',{}),M={};
+  var g=+ld('up_fc_growth',10),man=ld('up_fc_base',{}),M={},D={};
   var pad=function(x){return String(x).padStart(2,'0')};
-  (typeof sales!=='undefined'?sales:[]).forEach(function(r){var k=ox_dkey(ox_gv(r,'InvoiceDate')).slice(0,7);if(!/^\d{4}-\d{2}$/.test(k)){var m=/(\d{4})\D+(\d{1,2})/.exec(String(ox_gv(r,'MONTHS')||''));if(!m)return;k=m[1]+'-'+pad(m[2]);}M[k]=(M[k]||0)+ox_gn(r,'ItemsNetPrice');});
+  (typeof sales!=='undefined'?sales:[]).forEach(function(r){var k=ox_dkey(ox_gv(r,'InvoiceDate')).slice(0,7);if(!/^\d{4}-\d{2}$/.test(k)){var m=/(\d{4})\D+(\d{1,2})/.exec(String(ox_gv(r,'MONTHS')||''));if(!m)return;k=m[1]+'-'+pad(m[2]);}M[k]=(M[k]||0)+ox_gn(r,'ItemsNetPrice');var dk=ox_dkey(ox_gv(r,'InvoiceDate'));if(dk.slice(0,7)===k)(D[k]=D[k]||{})[dk]=1;});
   var keys=Object.keys(M).sort();
   if(!keys.length){p.innerHTML='<div class="card"><div class="cmEmpty">حمّل ملف المبيعات لعرض التوقعات.</div></div>';return;}
   var last=keys[keys.length-1],Y=+last.slice(0,4),N=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  // متوسط المبيعات اليومي من البيانات المحملة: بديل للأشهر التي لا تتوفر لها بيانات السنة الماضية
+  var tSum=0,tDays=0;keys.forEach(function(k){var n=Object.keys(D[k]||{}).length;if(n){tSum+=M[k];tDays+=n;}});
+  var rate=tDays?tSum/tDays:0;
   var rows=N.map(function(nm,i){var m=pad(i+1),kp=(Y-1)+'-'+m,ky=Y+'-'+m;
     var hasMan=man[kp]!=null&&man[kp]!=='',base=hasMan?+man[kp]:(M[kp]!=null?M[kp]:null);
+    var isEst=base==null&&rate>0;if(isEst)base=rate*new Date(Y-1,i+1,0).getDate();
     var fc=base!=null?base*(1+g/100):null,act=M[ky]!=null?M[ky]:null;
-    return{nm:nm,kp:kp,ky:ky,base:base,src:hasMan?'يدوي':(M[kp]!=null?'من البيانات':''),fc:fc,act:act,pct:(act!=null&&fc)?act/fc*100:null,cur:ky===last};});
-  var tot=rows.reduce(function(s,r){return s+(r.fc||0)},0),curR=rows.filter(function(r){return r.cur})[0],miss=rows.filter(function(r){return r.base==null}).length;
+    return{nm:nm,kp:kp,ky:ky,base:base,est:isEst,src:hasMan?'يدوي':(M[kp]!=null?'من البيانات':(isEst?'تقديري':'')),fc:fc,act:act,pct:(act!=null&&fc)?act/fc*100:null,cur:ky===last};});
+  var tot=rows.reduce(function(s,r){return s+(r.fc||0)},0),curR=rows.filter(function(r){return r.cur})[0],miss=rows.filter(function(r){return r.est||r.base==null}).length;
   var card=function(r){var st=r.cur?'cur':(r.act!=null?'done':'');
     return '<div class="fcC '+st+'"><div class="fcH"><b>'+r.nm+'</b><i>'+(r.cur?'الشهر الحالي':(r.act!=null?'فعلي':'متوقع'))+'</i></div>'
     +'<div class="fcV">'+(r.fc!=null?ox_fmtI(Math.round(r.fc)):'—')+'<small> ريال</small></div>'
@@ -8011,13 +8015,13 @@ function ox_renderForecast(){
    +'<label class="fcG">نسبة الزيادة %<input id="fcG" type="number" step="0.5" value="'+g+'"></label>'
    +'<div class="fcS"><small>إجمالي التوقع للسنة</small><b>'+ox_fmtI(Math.round(tot))+'</b></div>'
    +(curR&&curR.fc!=null?'<div class="fcS"><small>توقع '+curR.nm+'</small><b>'+ox_fmtI(Math.round(curR.fc))+'</b></div>':'')+'</div>'
-   +(miss?'<div class="fcNote">'+miss+' شهر بدون بيانات '+(Y-1)+'. أدخل مبيعاته يدويًا في الخانة داخل كل بطاقة (تُحفظ على هذا المتصفح)، أو حمّل ملف السنة الماضية.</div>':'')
+   +(miss?'<div class="fcNote">'+miss+' شهر بدون بيانات '+(Y-1)+'. قيمها تقديرية = متوسط المبيعات اليومي ('+ox_fmtI(Math.round(rate))+' ريال، من '+tDays+' يوم) × أيام الشهر، ولا تعكس المواسم. لتوقع موسمي دقيق أدخل مبيعاته يدويًا في الخانة داخل كل بطاقة (تُحفظ على هذا المتصفح)، أو حمّل ملف السنة الماضية.</div>':'')
    +'<div class="fcGrid">'+rows.map(card).join('')+'</div>'
    +'<div class="card"><div class="card-title">'+(Y-1)+' مقابل التوقع والفعلي</div><div class="ch-wrap" style="height:300px"><canvas id="fcChart"></canvas></div></div>';
   p.querySelector('#fcG').onchange=function(){var v=parseFloat(this.value);sv('up_fc_growth',isNaN(v)?10:v);ox_renderForecast()};
   p.querySelectorAll('[data-fcb]').forEach(function(i){i.onchange=function(){var m=ld('up_fc_base',{});if(this.value==='')delete m[this.dataset.fcb];else m[this.dataset.fcb]=+this.value;sv('up_fc_base',m);ox_renderForecast()}});
   setTimeout(function(){ox_makeChart('fcChart',{type:'bar',data:{labels:N,datasets:[
-    {type:'bar',label:'مبيعات '+(Y-1),data:rows.map(function(r){return r.base}),backgroundColor:'rgba(148,163,184,.45)',borderRadius:6},
+    {type:'bar',label:'مبيعات '+(Y-1),data:rows.map(function(r){return r.est?null:r.base}),backgroundColor:'rgba(148,163,184,.45)',borderRadius:6},
     {type:'bar',label:'التوقع (+'+g+'%)',data:rows.map(function(r){return r.fc}),backgroundColor:'#0d9488',borderRadius:6},
     {type:'line',label:'الفعلي '+Y,data:rows.map(function(r){return r.act}),borderColor:'#1e3a8a',backgroundColor:'#1e3a8a',pointRadius:5,tension:.3,spanGaps:false}]},
     options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#94a3b8',font:{family:'Cairo'}}}},scales:{x:{ticks:{color:'#94a3b8'}},y:{ticks:{color:'#94a3b8'}}}}});},50);
