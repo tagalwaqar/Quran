@@ -19,7 +19,7 @@ var D={"اسم الصيدلية":"Pharmacy name","الإدارة":"Admin","إر�
 function tr(x){if(!EN)return x;var n=[],k=String(x).trim().replace(/\d(?:[\d,-]*\d)?/g,function(d){n.push(d);return'#'}),v=D[k];return v?v.replace(/#/g,function(){return n.shift()}):x}
 function walk(e){if(e.id==='how'||/^(SCRIPT|STYLE)$/.test(e.nodeName))return;if(e.nodeType===3){if(e.nodeValue!==e._e)e._a=e.nodeValue;e.nodeValue=e._e=tr(e._a);return}['placeholder','title'].forEach(function(a){var v=e.getAttribute&&e.getAttribute(a);if(v){var o=e['_'+a]||(e['_'+a]=v);e.setAttribute(a,tr(o))}});(e.childNodes||[]).forEach(walk)}
 function apply(){if(!document.body)return;var h=$('how');if(HA==null)HA=h.innerHTML;h.innerHTML=EN?HOW:HA;document.documentElement.lang=EN?'en':'ar';document.documentElement.dir=EN?'ltr':'rtl';$('lg').textContent=EN?'العربية':'English';walk(document.body)}
-function loc(rows){return rows.map(function(r){var o={};Object.keys(r).forEach(function(k){o[tr(k)]=k==='اسم الصنف'?r[k]:tr(r[k])===String(r[k])?r[k]:tr(r[k])});return o})}
+function loc(rows){return rows.map(function(r){var o={};Object.keys(r).forEach(function(k){if(window.isHidden&&window.isHidden(k))return;o[tr(k)]=k==='اسم الصنف'?r[k]:tr(r[k])===String(r[k])?r[k]:tr(r[k])});return o})}
 var P={lt:3,rv:14,g:10,lyc:0,lyn:0},$=function(i){return document.getElementById(i)},DAY=864e5;
 function compute(S,K,P,M){var max=0,min=1e9;S.forEach(function(r){var d=Math.round(Date.parse(r[0])/DAY);r.d=d;if(d>max)max=d;if(d<min)min=d});
 var start=Math.max(min,max-89),N=max-start+1,I={};
@@ -92,6 +92,8 @@ function reg(g,k,t,sel){G[g][k]=t;SEL[k]=sel}
 function fix(a){var o=[];(a||[]).forEach(function(h){if(h==='kf')o.push('k1','k2','k3');else if(h==='kv')o.push('k7');else o.push(/^\d+$/.test(h)?'c'+h:h)});return o}
 try{hide=fix(JSON.parse(localStorage.dm_hide||'[]'))}catch(e){}
 function paint(){css.textContent=hide.filter(function(h){return SEL[h]}).map(function(h){return SEL[h]+'{display:none!important}'}).join('');try{localStorage.dm_hide=JSON.stringify(hide)}catch(e){}}
+var XC={'كود الصنف':'c2','اسم الصنف':'c3','المخزون':'c5','توقع الشهر القادم':'c9','الأولوية':'c12','كمية الطلب':'c13'};
+window.isHidden=function(h){return hide.indexOf(XC[h])>=0};
 function api(body){if(!window.API_URL)return Promise.reject(Error('لم يتم ربط الموقع بعد: أضف ملف config.js'));return fetch(window.API_URL,body?{method:'POST',body:JSON.stringify(body)}:{}).then(function(r){return r.json()}).then(function(j){if(!j.ok)throw Error(j.error);return j})}
 paint();if(window.API_URL)api().then(function(j){hide=fix(j.hide);paint()}).catch(function(){});
 try{$('ph').value=localStorage.dm_ph||''}catch(e){}$('ph').onchange=function(){try{localStorage.dm_ph=this.value}catch(e){}};
@@ -102,7 +104,8 @@ var dg=$('dg'),key='';
 function el(t,x,p){var e=document.createElement(t);if(x)e.textContent=x;(p||dg).appendChild(e);return e}
 function head(t){dg.innerHTML='';el('h3',t);el('button','إغلاق').onclick=function(){dg.close()}}
 $('ad').onclick=function(){head('دخول الإدارة');var i=el('input');i.type='password';i.autocomplete='new-password';i.placeholder='كلمة مرور الإدارة';el('button','دخول').onclick=function(){api({action:'list',key:i.value}).then(function(j){key=i.value;panel(j.orders)}).catch(function(e){alert(e.message)})};dg.showModal()};
-function save(rows,file){var w=XLSX.utils.book_new();Object.keys(rows).forEach(function(n){XLSX.utils.book_append_sheet(w,XLSX.utils.aoa_to_sheet(rows[n]),n.slice(0,31))});XLSX.writeFile(w,file)}
+function strip(a){var keep=[];a[0].forEach(function(h,i){if(!window.isHidden(h))keep.push(i)});return a.map(function(r){return keep.map(function(i){return r[i]})})}
+function save(rows,file){var w=XLSX.utils.book_new();Object.keys(rows).forEach(function(n){XLSX.utils.book_append_sheet(w,XLSX.utils.aoa_to_sheet(strip(rows[n])),n.slice(0,31))});XLSX.writeFile(w,file)}
 function panel(orders){head('لوحة الإدارة');var names=Object.keys(orders);
 el('h4','طلبيات الصيدليات ('+names.length+')');if(!names.length)el('p','لا توجد طلبيات بعد');else{var t=el('table'),h=el('tr','',t);['الصيدلية','عدد السطور','آخر إرسال',''].forEach(function(x){el('th',x,h)});names.forEach(function(n){var r=orders[n],tr_=el('tr','',t),one={};one[n]=r;el('td',n,tr_);el('td',String(r.length-1),tr_);el('td',String(r[r.length-1][0]),tr_);el('button','تنزيل',el('td','',tr_)).onclick=function(){save(one,n+'.xlsx')}});el('button','تنزيل كل الطلبيات Excel').onclick=function(){save(orders,'All_Orders.xlsx')}}
 el('h4','التحكم في الإظهار (المحدد = ظاهر لكل الصيدليات)');var boxes=[];Object.keys(G).forEach(function(g){el('h5',g);var grid=el('div');grid.className='tg';Object.keys(G[g]).forEach(function(k){var lb=el('label','',grid),c=el('input','',lb);c.type='checkbox';c.checked=hide.indexOf(k)<0;el('span',G[g][k],lb);boxes.push(c);c.onchange=function(){hide=hide.filter(function(h){return h!==k});if(!c.checked)hide.push(k);paint()}})});
