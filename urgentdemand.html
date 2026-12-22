@@ -160,7 +160,7 @@ function save(rows,file){
     for(var r=1;r<data.length;r++){
       data[r]=header.map(function(_,c){return data[r][c]==null?'':data[r][c]});
     }
-    var baseName=String(n||'Order').replace(/[\\\\/?*\\[\\]:]/g,' ').trim().slice(0,31)||'Order';
+    var baseName=String(n||'Order').replace(/[\\\/?*\[\]:]/g,' ').trim().slice(0,31)||'Order';
     var sheetName=baseName,idx=1;
     while(used[sheetName.toLowerCase()]){
       var suffix=' ('+(++idx)+')';
@@ -170,7 +170,7 @@ function save(rows,file){
     XLSX.utils.book_append_sheet(w,XLSX.utils.aoa_to_sheet(data),sheetName);
   });
   if(!w.SheetNames.length){alert('لا توجد بيانات صالحة للتصدير');return}
-  XLSX.writeFile(w,file,{bookType:'xlsx',compression:true});
+  styled(w,file);
 }
 function wipe(label,names,p){var b=el('button',label,p);b.style.background='#b91c1c';b.onclick=function(){if(!b.ok){b.ok=1;b.textContent='اضغط للتأكيد';apply();return}b.disabled=true;
 api({action:'delete',key:key,names:names}).then(function(j){if(j.deleted==null)throw Error('حدّث سكربت Google ثم انشر New version');return api({action:'list',key:key})}).then(function(j){panel(j.orders)}).catch(function(e){b.disabled=false;alert(e.message)})}}
