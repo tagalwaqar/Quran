@@ -13249,5 +13249,113 @@ function show(){if(window.upBranch)return;if(!box){var c=document.createElement(
  open=true;box.hidden=false;Tm='';F=null;draw()}
 var side=document.querySelector('#upSide .sd-items');if(side){var b=document.createElement('button');b.type='button';b.className='sd-item';var lg;function lb(){var no=!!window.upBranch;b.style.display=no?'none':'';if(no&&open){open=false;box.hidden=true}if(lg===ar())return;lg=ar();b.innerHTML='<span class="ic">🗺️</span><span>'+t('Area Manager Board','لوحة مدير المنطقة')+'</span>';if(open)draw()}lb();setInterval(lb,500);b.onclick=show;side.insertBefore(b,side.firstChild)}
 window.upCockpit=show})();</script>
+<script id="up-radar2">(function(){
+var view=document.getElementById('radarView');if(!view)return;
+var tab='now',br='',scope='all',q='',lead=3,cover=14,classic=false,A=null,lg;
+function ar(){return typeof currentLang!=='undefined'&&currentLang==='ar'}
+function t(e,a){return ar()?a:e}
+function esc(v){return upEsc(v)}
+function C(v){return String(v||'').trim().replace(/^0+/,'')}
+function B(v){return String(v||'').replace(/\D/g,'')}
+function n0(v){return Math.round(v).toLocaleString('en-US')}
+function n1(v){return (Math.round(v*10)/10).toLocaleString('en-US')}
+function get(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
+function stockSrc(){var a=get('up_radar_stock',null),o=(get('up_ops_v1',{})||{}).up;return a&&(!o||a.date>=o.date)?a:o||null}
+function field(r,names){for(var k in r)if(names.indexOf(k.trim().toLowerCase())>-1)return r[k];return null}
+function data(){var a=(typeof currentDataset!=='undefined'&&currentDataset&&currentDataset.allRows)||[];if(window.upBranchOk)a=a.filter(window.upBranchOk);return a}
+function dayNo(s){return Math.round(Date.parse(s+'T00:00:00Z')/864e5)}
+function dstr(n){return new Date(n*864e5).toISOString().slice(0,10)}
+
+function analyse(){
+ var all=[],codes={},min=1e9,max=0;
+ data().forEach(function(r){var x=normalizeRow(r);if(!x.dateObj||!x.dateObj.dayStr)return;
+  var b=B(field(r,['branchcode','branch','branch code']))||'-',d=dayNo(x.dateObj.dayStr);codes[b]=1;all.push({x:x,b:b,d:d})});
+ var list=Object.keys(codes).sort();if(list.indexOf(br)<0)br=list[0]||'';
+ var I={},T=0;
+ all.forEach(function(o){if(o.b!==br)return;if(o.d<min)min=o.d;if(o.d>max)max=o.d});
+ min=Math.max(min,max-119);
+ var days=max-min+1,R=days>=28?14:7;
+ all.forEach(function(o){var x=o.x;if(o.b!==br||o.d<min)return;if(scope==='rx'&&!x.isWasfaty)return;if(scope==='cash'&&x.isWasfaty)return;
+  var name=x.prodName||x.matNum;if(!name||/shopping bag|plastic bag|delivery fee/i.test(name))return;
+  var k=C(x.matNum)||name,it=I[k]||(I[k]={code:k,name:name,inv:{},net:0,qty:0});
+  var id=(x.inv||'row'+(T++))+'|'+o.d,v=it.inv[id]||(it.inv[id]={d:o.d,q:0});v.q+=x.qty;it.net+=x.net;it.qty+=x.qty});
+ var st=stockSrc(),sm=st&&st.map&&st.map[br]?st.map[br]:null,out=[];
+ if(days<14)return{short:true,days:days,codes:list,out:[],min:min,max:max,sm:sm,st:st,R:R};
+ var base=days-R,cut=max-R;
+ Object.keys(I).forEach(function(k){var it=I[k],v=Object.keys(it.inv).map(function(i){return it.inv[i]});
+  var pos=v.map(function(y){return y.q}).filter(function(y){return y>0}).sort(function(a,b){return a-b});
+  var med=pos.length?pos[Math.floor(pos.length/2)]:1,cap=Math.max(med*4,5);
+  var bq=0,rq=0,rraw=0,extra=0,bdays={},rinv=0,last=0;
+  v.forEach(function(y){var c=y.q>cap?med:y.q;if(y.d>cut){rq+=c;rraw+=y.q;extra+=y.q-c;if(y.q>0)rinv++}else{bq+=c;if(y.q>0)bdays[y.d]=1}if(y.q>0&&y.d>last)last=y.d});
+  bq=Math.max(0,bq);rq=Math.max(0,rq);
+  var baseRate=bq/base,recRate=rq/R,allRate=(bq+rq)/days,exp=baseRate*R,price=it.qty>0?Math.max(0,it.net/it.qty):0;
+  var p=Object.keys(bdays).length/base,quiet=last?max-last:days;
+  var up=rq>=6&&rinv>=3&&rq>=1.5*exp&&rq>exp+2*Math.sqrt(exp);
+  var gone=p>=0.3&&quiet>=2&&Math.pow(1-Math.min(p,.999),quiet)<0.02;
+  var down=!gone&&exp>=8&&rq<=0.5*exp&&rq<exp-2*Math.sqrt(exp);
+  var fc=up?0.6*recRate+0.4*baseRate:down?recRate:gone?baseRate:allRate;
+  var stock=sm?(+sm[k]||0):null,cov=sm&&fc>0?stock/fc:null;
+  var conf=(bq+rq>=30&&v.length>=10&&days>=28)?'High':(bq+rq>=10&&v.length>=5)?'Medium':'Low';
+  var s={code:k,name:it.name,before:baseRate*7,now:recRate*7,fc:fc,stock:stock,cov:cov,month:fc*30*price,price:price,conf:conf,quiet:quiet};
+  function add(type,pri,value,qty,why,act){var o={type:type,pri:pri,value:value,qty:qty,why:why,act:act};for(var z in s)o[z]=s[z];out.push(o)}
+  if(gone)add('oos',stock>0?2:3,s.month,sm?Math.max(0,Math.ceil(fc*cover-Math.max(0,stock))):Math.ceil(fc*cover),
+    t('Sold on '+Math.round(p*100)+'% of days, then nothing for '+quiet+' days','كان بيتباع في '+Math.round(p*100)+'% من الأيام ووقف من '+quiet+' يوم'),
+    stock>0?t('System shows stock: check the shelf and count','السيستم فيه رصيد: راجع الرف واعمل جرد'):t('Check the shelf, then order or transfer','راجع الرف واطلب أو حوّل من فرع'));
+  else if(sm&&fc*30>=3&&cov<lead+4){var need=Math.ceil(fc*cover-Math.max(0,stock));if(need>0)add('order',cov<=lead?3:2,s.month,need,
+    t('Stock covers '+n1(Math.max(0,cov))+' days, delivery takes '+lead,'الرصيد يكفي '+n1(Math.max(0,cov))+' يوم والتوريد '+lead),t('Order '+need+' units','اطلب '+need+' وحدة'))}
+  if(up)add('up',2,(recRate-baseRate)*30*price,sm?Math.max(0,Math.ceil(fc*cover-Math.max(0,stock))):Math.ceil(fc*cover),
+    t('Weekly sales '+n1(s.before)+' → '+n1(s.now)+' across '+rinv+' invoices','المبيعات الأسبوعية '+n1(s.before)+' ← '+n1(s.now)+' في '+rinv+' فاتورة'),t('Raise the order and min stock','زوّد الطلبية والحد الأدنى'));
+  if(down)add('down',1,(baseRate-recRate)*30*price,0,
+    t('Weekly sales '+n1(s.before)+' → '+n1(s.now),'المبيعات الأسبوعية '+n1(s.before)+' ← '+n1(s.now)),t('Cut the next order; check substitute, price or competitor','قلّل الطلبية وراجع البديل والسعر والمنافس'));
+  if(extra>=5&&extra>=0.4*rraw)add('bulk',1,extra*price,0,
+    t(n0(extra)+' of '+n0(rraw)+' units came from unusually large invoices',n0(extra)+' من '+n0(rraw)+' وحدة من فواتير كبيرة غير معتادة'),t('Do not reorder on this spike; confirm if the customer will repeat','متطلبش على القفزة دي؛ اتأكد لو العميل هيكرر'));
+  if(sm&&stock>0&&(fc===0||cov>90)&&(stock-fc*60)*price>=100)add('slow',1,(stock-fc*60)*price,0,
+    fc?t('Stock covers '+n0(cov)+' days','الرصيد يكفي '+n0(cov)+' يوم'):t('No net sales in this period','مفيش مبيعات في الفترة'),t('Stop ordering; transfer or push sales','وقف الطلب وحوّل أو نشّط البيع'));
+ });
+ out.sort(function(a,b){return b.pri-a.pri||b.value-a.value});
+ return{days:days,codes:list,out:out,min:min,max:max,sm:sm,st:st,R:R};
+}
+
+var TABS=[['now','Urgent today','عاجل النهارده','#c62828'],['oos','Possible stock-outs','نفاد محتمل','#1f3a68'],['order','Order now','اطلب الآن','#117a6f'],['up','Rising demand','طلب صاعد','#156fa8'],['down','Falling demand','طلب هابط','#f7941d'],['bulk','One-off spikes','قفزات عارضة','#1f3a68'],['slow','Excess stock','مخزون راكد','#117a6f']];
+function of(k){return A.out.filter(function(s){return k==='now'?s.pri===3:s.type===k})}
+function label(k){var x=TABS.filter(function(y){return y[0]===k})[0];return t(x[1],x[2])}
+function key(s){return br+'|'+s.type+'|'+s.code+'|'+dstr(A.max).slice(0,7)}
+function rows(){var w=q.toLowerCase();return of(tab).filter(function(s){return !w||(s.name+' '+s.code).toLowerCase().indexOf(w)>-1})}
+var ST=[['new','New','جديد'],['doing','In progress','جاري'],['done','Done','تم'],['skip','Ignore','تجاهل']];
+function table(){var saved=get('up_radar_status',{}),r=rows(),need=(tab==='order'||tab==='slow')&&!A.sm;
+ if(need)return '<p class="srE">'+t('This list needs the stock file. Use "Load stock file" (columns: MaterialNo, Branch, UnRestrictedStock).','القائمة دي محتاجة ملف الرصيد. استخدم «تحميل ملف الرصيد» (الأعمدة: MaterialNo و Branch و UnRestrictedStock).')+'</p>';
+ if(!r.length)return '<p class="srE">'+t('No signals in this list.','مفيش إشارات في القائمة دي.')+'</p>';
+ var H=[t('Item','الصنف'),t('Signal and evidence','الإشارة والدليل'),t('Action','الإجراء'),t('Weekly: before → now','أسبوعيًا: قبل ← الآن'),t('Stock','الرصيد'),t('Suggested qty','الكمية المقترحة'),t('SAR at stake / month','القيمة بالريال / شهر'),t('Confidence','الثقة'),t('Status','الحالة')];
+ return '<div class="srT"><table><tr>'+H.map(function(h){return'<th>'+h+'</th>'}).join('')+'</tr>'+r.slice(0,100).map(function(s){var k=key(s);
+  return '<tr><td><b>'+esc(s.name)+'</b><small>'+esc(s.code)+'</small></td><td><span class="srB p'+s.pri+'">'+label(s.type)+'</span><div>'+esc(s.why)+'</div></td><td>'+esc(s.act)+'</td><td dir="ltr">'+n1(s.before)+' → '+n1(s.now)+'</td><td>'+(s.stock===null?'—':n0(s.stock))+'</td><td>'+(s.qty?n0(s.qty):'—')+'</td><td><b>'+n0(s.value)+'</b></td><td>'+t(s.conf,{High:'عالية',Medium:'متوسطة',Low:'ضعيفة'}[s.conf])+'</td><td><select data-k="'+esc(k)+'">'+ST.map(function(x){return'<option value="'+x[0]+'"'+(saved[k]===x[0]?' selected':'')+'>'+t(x[1],x[2])+'</option>'}).join('')+'</select></td></tr>'}).join('')+'</table></div>'+(r.length>100?'<p>'+t('Showing top 100 of ','أعلى 100 من ')+r.length+t('; export for the full list.','؛ صدّر القائمة كاملة.')+'</p>':'')}
+var root=document.createElement('div');root.id='sr';view.insertBefore(root,view.firstChild);
+var css=document.createElement('style');css.textContent='#radarView:not(.srClassic)>*:not(#sr){display:none!important}#sr{font-family:Almarai,Cairo,sans-serif;color:#10193f;padding:8px 0}#sr h2{color:#1f3a68;margin:0 0 6px}#sr .srH,#sr .srF{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}#sr .srH{justify-content:space-between}#sr button,#sr select,#sr input,#sr .srU{padding:8px 12px;border:1px solid #c9d0e3;border-radius:10px;background:#fff;color:#10193f;font:inherit;cursor:pointer}#sr input[type=number]{width:70px}#sr .srG{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));margin-bottom:14px}#sr .srG button{border:3px solid transparent;border-radius:14px;color:#fff;text-align:start;padding:12px 14px}#sr .srG button.on{border-color:#10193f;box-shadow:0 0 0 3px #fff inset}#sr .srG b{display:block;font-size:28px}#sr .srG small{display:block}#sr .srT{overflow:auto;background:#fff;border-radius:14px}#sr table{width:100%;border-collapse:collapse;color:#10193f}#sr th{background:#1f3a68!important;color:#fff!important;padding:10px;text-align:start;font-size:13px}#sr td{padding:10px;border-bottom:1px solid #e3e8f4;vertical-align:top;font-size:13px}#sr td small{display:block;color:#66708f}#sr .srB{display:inline-block;border-radius:20px;padding:2px 10px;color:#fff;background:#156fa8;margin-bottom:4px}#sr .srB.p3{background:#c62828}#sr .srB.p2{background:#c96a00}#sr .srE{background:#fff;border-radius:14px;padding:30px;text-align:center}';
+document.head.appendChild(css);
+function draw(){lg=ar();root.dir=ar()?'rtl':'ltr';view.classList.toggle('srClassic',classic);
+ var head='<div class="srH"><h2>🎯 '+t('Sales Radar','رادار المبيعات')+'</h2><button id="srC">'+(classic?t('Hide classic view','إخفاء العرض القديم'):t('Show classic view','العرض القديم'))+'</button></div>';
+ if(!data().length){root.innerHTML=head+'<p class="srE">'+t('Upload the sales file first.','ارفع ملف المبيعات الأول.')+'</p>';return}
+ A=analyse();
+ var sel='<label>'+t('Branch','الفرع')+' <select id="srBr">'+A.codes.map(function(c){return'<option'+(c===br?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select></label>';
+ var stockBtn='<label class="srU">📦 '+t('Load stock file','تحميل ملف الرصيد')+'<input type="file" id="srS" accept=".xlsx,.xls,.csv" hidden></label>';
+ var f='<div class="srF">'+sel+'<label>'+t('Sales type','نوع البيع')+' <select id="srSc">'+[['all','All','الكل'],['cash','Without Wasfaty','بدون وصفتي'],['rx','Wasfaty only','وصفتي فقط']].map(function(x){return'<option value="'+x[0]+'"'+(scope===x[0]?' selected':'')+'>'+t(x[1],x[2])+'</option>'}).join('')+'</select></label><label>'+t('Delivery days','أيام التوريد')+' <input type="number" min="1" id="srL" value="'+lead+'"></label><label>'+t('Cover days','أيام التغطية')+' <input type="number" min="1" id="srCv" value="'+cover+'"></label>'+stockBtn+'<button id="srX">'+t('Export Excel','تصدير Excel')+'</button></div>';
+ if(A.short){root.innerHTML=head+f+'<p class="srE">'+t('At least 14 days of sales are needed. This file has ','محتاج مبيعات 14 يوم على الأقل. الملف فيه ')+A.days+'.</p>';return}
+ var info='<p>'+t('Sales ','المبيعات من ')+dstr(A.min)+' → '+dstr(A.max)+' · '+t('last '+A.R+' days compared with the '+(A.days-A.R)+' before','آخر '+A.R+' يوم مقارنة بـ '+(A.days-A.R)+' قبلها')+' · '+(A.sm?t('Stock dated ','رصيد بتاريخ ')+A.st.date:t('No stock file for this branch','مفيش ملف رصيد للفرع'))+(A.days<28?' · <b>'+t('Short history: treat as early signals','البيانات قصيرة: اعتبرها إشارات أولية')+'</b>':'')+'</p>';
+ root.innerHTML=head+f+info+'<div class="srG">'+TABS.map(function(x){var l=of(x[0]),none=(x[0]==='order'||x[0]==='slow')&&!A.sm;return'<button data-t="'+x[0]+'" class="'+(tab===x[0]?'on':'')+'" style="background:'+x[3]+'">'+t(x[1],x[2])+'<b>'+(none?'—':l.length)+'</b><small>'+(none?t('needs stock file','محتاج ملف الرصيد'):'SAR '+n0(l.reduce(function(a,s){return a+s.value},0)))+'</small></button>'}).join('')+'</div><div class="srF"><input id="srQ" placeholder="'+t('Search item or code','ابحث بالاسم أو الكود')+'" value="'+esc(q)+'"></div><div id="srL2">'+table()+'</div>'}
+root.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
+ if(b.dataset.t){tab=b.dataset.t;draw()}
+ if(b.id==='srC'){classic=!classic;draw()}
+ if(b.id==='srX'){var saved=get('up_radar_status',{}),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(A.out.map(function(s){return{Branch:br,Signal:label(s.type),Code:s.code,Item:s.name,Evidence:s.why,Action:s.act,SuggestedQty:s.qty,Stock:s.stock,ValueSAR:Math.round(s.value),Confidence:s.conf,Status:saved[key(s)]||'new'}})),'Signals');XLSX.writeFile(wb,'sales_radar_'+br+'_'+dstr(A.max)+'.xlsx')}});
+root.addEventListener('input',function(e){if(e.target.id==='srQ'){q=e.target.value;document.getElementById('srL2').innerHTML=table()}});
+root.addEventListener('change',function(e){var el=e.target;
+ if(el.dataset.k){var s=get('up_radar_status',{});s[el.dataset.k]=el.value;try{localStorage.setItem('up_radar_status',JSON.stringify(s))}catch(x){}return}
+ if(el.id==='srBr'){br=el.value;draw()}if(el.id==='srSc'){scope=el.value;draw()}
+ if(el.id==='srL'){lead=Math.max(1,+el.value||3);draw()}if(el.id==='srCv'){cover=Math.max(1,+el.value||14);draw()}
+ if(el.id==='srS'&&el.files[0])el.files[0].arrayBuffer().then(function(a){var wb=XLSX.read(a),m={},k=0;XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]).forEach(function(r){var c=C(r.MaterialNo),b=B(r.Branch);if(!c||!b)return;k++;(m[b]=m[b]||{})[c]=(m[b][c]||0)+(parseFloat(r.UnRestrictedStock)||0)});
+  if(!k)return alert(t('Columns MaterialNo and Branch were not found.','أعمدة MaterialNo و Branch مش موجودة.'));var d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());
+  try{localStorage.setItem('up_radar_stock',JSON.stringify({date:d.toISOString().slice(0,10),map:m}))}catch(x){return alert(t('Stock file is too large for browser storage.','ملف الرصيد أكبر من مساحة المتصفح.'))}draw()})});
+var old=window.initMovementRadar;window.initMovementRadar=function(r){try{old(r)}catch(e){console.error(e)}draw()};
+setInterval(function(){if(view.style.display!=='none'&&lg!==undefined&&lg!==ar())draw()},600);
+})();
+</script>
 </body>
 </html>
