@@ -644,21 +644,32 @@ function renderMutashabihat() {
       <p class="text-sm text-ink/60 mb-4">استخراج آلي للمواضع المتشابهة، والأحمر موضع الاختلاف. يرجى المراجعة على المصحف.</p>
       <a href="mutashabihat.pdf" download="متشابهات تاج الوقار.pdf" class="btn btn-gold !rounded-xl font-bold inline-flex mb-4">⬇️ تحميل ملف PDF</a>
       <div class="flex flex-wrap gap-2">
-        <select id="mtSel" class="rounded-xl border border-gold-500 p-2 bg-white text-ink" aria-label="السورة"></select>
         <input id="mtFind" class="rounded-xl border border-gold-500 p-2 bg-white text-ink flex-1 min-w-0" placeholder="ابحث في الآيات" aria-label="بحث">
       </div>
+      <div id="mtIndex" class="grid grid-cols-3 sm:grid-cols-5 gap-2 mt-4"></div>
+      <button type="button" id="mtUp" class="btn btn-gold btn-sm !rounded-xl mt-4" style="display:none">الفهرس ↑</button>
       <div id="mtOut" class="mt"></div>
     </section>`);
-  const sel = document.getElementById('mtSel'), find = document.getElementById('mtFind'), out = document.getElementById('mtOut');
+  const index = document.getElementById('mtIndex'), up = document.getElementById('mtUp'), find = document.getElementById('mtFind'), out = document.getElementById('mtOut');
   const norm = t => t.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '').replace(/ٱ/g, 'ا');
-  secs.forEach((t, i) => sel.add(new Option(t.content.querySelector('h2').textContent, i)));
+  let cur = null;
+  secs.forEach((t, i) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'rounded-xl border border-gold-500 bg-white text-ink py-2 text-sm hover:bg-gold-100';
+    btn.textContent = t.content.querySelector('h2').textContent.split('سورة ')[1];
+    btn.onclick = () => { cur = i; find.value = ''; show(); up.scrollIntoView(); };
+    index.append(btn);
+  });
   function show() {
     const q = norm(find.value.trim());
-    if (!q) { out.innerHTML = secs[sel.value].innerHTML; return; }
+    index.style.display = !q && cur === null ? '' : 'none';
+    up.style.display = !q && cur === null ? 'none' : '';
+    if (!q) { out.innerHTML = cur === null ? '' : secs[cur].innerHTML; return; }
     const hits = secs.flatMap(t => [...t.content.querySelectorAll('.g')]).filter(g => norm(g.textContent).includes(q));
     out.innerHTML = hits.slice(0, 60).map(g => g.outerHTML).join('') || '<p class="x">لا توجد نتائج.</p>';
   }
-  sel.onchange = () => { find.value = ''; show(); };
+  up.onclick = () => { cur = null; find.value = ''; show(); window.scrollTo(0, 0); };
   find.oninput = show;
   show();
 }
