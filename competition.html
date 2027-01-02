@@ -7556,5 +7556,82 @@ document.addEventListener('change', async e => {
   route();
 })();
 </script>
+<style>
+#gdBtn{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:60;background:#2c1e0a;color:#f0b832;border:2px solid #df9b1a;border-radius:999px;padding:10px 16px;font-weight:700}
+#gd{position:fixed;inset:0;z-index:200;background:rgba(10,7,2,.75);display:flex;align-items:center;justify-content:center;padding:12px}
+#gd[hidden]{display:none}#gd .box{background:#fbf8f0;color:#2c1e0a;border:2px solid #df9b1a;border-radius:20px;width:100%;max-width:560px;max-height:92vh;display:flex;flex-direction:column;overflow:hidden}
+#gd header{background:#1a1205;color:#f0b832;padding:12px 16px;display:flex;justify-content:space-between;font-weight:700}
+#gd .bar{height:5px;background:#eadfc2}#gd .bar i{display:block;height:100%;background:#df9b1a;transition:width .3s}
+#gd .tabs{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;flex:none}#gd .tabs button{white-space:nowrap;border:1px solid #df9b1a;border-radius:999px;padding:4px 10px;font-size:.8rem;background:#fff}
+#gd .tabs button[aria-current=step]{background:#df9b1a;font-weight:700}
+#gd .body{padding:8px 16px;overflow-y:auto;line-height:2}#gd h3{font-weight:700;font-size:1.15rem}
+#gd .card{display:block;width:100%;text-align:right;background:#fff;border:1px solid #e5d6ad;border-radius:12px;padding:6px 12px;margin:6px 0}
+#gd .go{display:inline-block;background:#2c1e0a;color:#f0b832;border-radius:10px;padding:6px 14px;font-weight:700;margin-top:6px}
+#gd footer{display:flex;justify-content:space-between;gap:8px;padding:10px 16px;border-top:1px solid #e5d6ad}
+#gd footer button{border:1px solid #df9b1a;border-radius:10px;padding:6px 18px;font-weight:700;background:#fff}#gd footer .next{background:#df9b1a}
+</style>
+<button type="button" id="gdBtn">❔ دليل الموقع</button>
+<div id="gd" hidden role="dialog" aria-modal="true" aria-label="دليل الموقع"><div class="box">
+<header><span>دليل تاج الوقار التفاعلي</span><button type="button" id="gdX" aria-label="إغلاق">✕</button></header>
+<div class="bar"><i></i></div><div class="tabs"></div><div class="body"></div>
+<footer><button type="button" id="gdPrev">السابق</button><button type="button" id="gdNext" class="next">التالي</button></footer>
+</div></div>
+<script>
+(() => {
+  const gd = document.getElementById('gd'), body = gd.querySelector('.body'), tabs = gd.querySelector('.tabs');
+  const go = (hash, label) => `<button type="button" class="go" data-go="${hash}">${label} ←</button>`;
+  const more = (title, text) => `<details class="card"><summary><b>${title}</b></summary>${text}</details>`;
+  const levels = () => {
+    try { return S.levels.map(l => more(esc(l.name), `${esc(l.desc)}<br>الحد الأقصى للعمر: ${l.max_age} عامًا`)).join(''); }
+    catch (e) { return ''; }
+  };
+  const steps = [
+    ['أهلًا بك', () => `<h3>مرحبًا بكم في تاج الوقار لحفظ القرآن الكريم 🌿</h3><p>ماذا تريد أن تعرف؟</p>
+      <button type="button" class="card" data-step="1">📝 أريد الاشتراك في المسابقة</button>
+      <button type="button" class="card" data-step="3">🔎 سجلت وأريد متابعة طلبي ونتيجتي</button>
+      <button type="button" class="card" data-step="4">📖 أريد أن أراجع المتشابهات وأتدرب</button>
+      <button type="button" class="card" data-step="7">🕌 أنا من المشايخ الممتحنين</button>`],
+    ['التسجيل', () => `<h3>كيف أشترك؟</h3><p>جهّز هذه الأشياء وعلّم على ما جهزته:</p>
+      ${['الاسم الرباعي وتاريخ الميلاد', 'الرقم القومي (14 رقمًا)', 'صورة شخصية واضحة', 'شهادة الميلاد أو البطاقة (صورة أو PDF)', 'مقدار الحفظ الحالي', 'القرية', 'اسم ولي الأمر ورقم هاتفه'].map(x => `<label class="card"><input type="checkbox"> ${x}</label>`).join('')}
+      <p>ثم املأ الاستمارة، ووافق على الإقرار، وأرسل الطلب.</p>${go('#/register', 'افتح استمارة التسجيل')}`],
+    ['المستويات', () => `<h3>مستويات المسابقة وشروطها</h3>${levels() || '<p>تظهر المستويات المتاحة داخل استمارة التسجيل.</p>'}<p>اقرأ الشروط قبل التسجيل.</p>${go('#/terms', 'الشروط والضوابط')}`],
+    ['المتابعة', () => `<h3>متابعة الطلب والنتيجة</h3><p>١. افتح صفحة المتابعة.<br>٢. اكتب الرقم القومي للمتسابق.<br>٣. اضغط «استعلام» لترى تفاصيل الطلب والنتيجة.</p>${go('#/track', 'متابعة الطلب')}`],
+    ['المتشابهات', () => `<h3>صفحة المتشابهات 📖</h3><p>اختر السورة من الفهرس، أو ابحث بكلمة من الآية، أو حمّل ملف PDF. الكلمات الحمراء هي موضع الاختلاف.</p>${go('#/mutashabihat', 'افتح المتشابهات')}`],
+    ['جرّب سؤالًا', () => `<h3>تجميع المواضع ❓</h3><p>أين وردت هذه العبارة؟ تذكّر الموضعين ثم اكشف الإجابة:</p><p class="card" style="text-align:center">﴿ وَمَا رَبُّكَ بِغَافِلٍ عَمَّا تَعْمَلُونَ ﴾</p>
+      ${more('اكشف الإجابة', 'سورة هود، آية 123<br>سورة النمل، آية 93')}<p>في صفحة الأسئلة تختار السور وعدد الأسئلة، وتسجل صوتك أو تجرب الفحص الآلي (لا يغني عن المحكّم).</p>${go('#/asila', 'ابدأ التدريب')}`],
+    ['أقسام الموقع', () => `<h3>اضغط على القسم لتعرف ما فيه</h3>` + [
+      ['📢 تنويه هام', 'البيانات الرسمية من إدارة المسابقة.', '#officialAnnouncementSection'], ['🔴 البث المباشر', 'مشاهدة البث عند تشغيله.', '#liveSection'],
+      ['👥 فريق الإدارة', 'القائمون على المسابقة والمنسقون.', '#teamSection'], ['📷 الصور', 'معرض صور المسابقة.', '#/photos'],
+      ['📹 الفيديوهات', 'مقاطع المسابقة.', '#/videos'], ['🏆 الجوائز', 'جوائز المسابقة.', '#prizesSection'], ['💬 قنوات التواصل', 'للتواصل ومتابعة الجديد.', '#socialSection']
+    ].map(([t, d, h]) => more(t, `<p>${d}</p>${go(h, 'انتقل إليه')}`)).join('')],
+    ['المشايخ', () => `<h3>بوابة المشايخ الممتحنين 🕌</h3><p>مخصصة للمشايخ الممتحنين، ويلزمها تسجيل الدخول.</p>${go('#/examiner', 'افتح البوابة')}`]
+  ];
+  let n = 0;
+  const show = k => {
+    n = k; body.innerHTML = steps[n][1](); body.scrollTop = 0;
+    gd.querySelector('.bar i').style.width = (n + 1) / steps.length * 100 + '%';
+    [...tabs.children].forEach((b, i) => i === n ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
+    tabs.children[n].scrollIntoView?.({ block: 'nearest', inline: 'center' });
+    document.getElementById('gdPrev').style.visibility = n ? '' : 'hidden';
+    document.getElementById('gdNext').textContent = n === steps.length - 1 ? 'إنهاء ✓' : 'التالي';
+  };
+  const close = () => { gd.hidden = true; try { localStorage.setItem('tw_guide_seen', '1'); } catch (e) {} };
+  const open = () => { gd.hidden = false; show(0); };
+  steps.forEach(([t], i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = () => show(i); tabs.append(b); });
+  document.getElementById('gdBtn').onclick = open;
+  document.getElementById('gdX').onclick = close;
+  document.getElementById('gdPrev').onclick = () => show(n - 1);
+  document.getElementById('gdNext').onclick = () => n === steps.length - 1 ? close() : show(n + 1);
+  body.onclick = e => {
+    const s = e.target.closest('[data-step]'), g = e.target.closest('[data-go]');
+    if (s) show(+s.dataset.step);
+    if (g) { close(); location.hash = g.dataset.go; }
+  };
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !gd.hidden) close(); });
+  let seen = false;
+  try { seen = !!localStorage.getItem('tw_guide_seen'); } catch (e) {}
+  if (!seen && ['', '#', '#/'].includes(location.hash)) setTimeout(open, 1200);
+})();
+</script>
 </body>
 </html>
