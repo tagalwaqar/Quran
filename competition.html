@@ -688,12 +688,12 @@ function renderAsila() {
       <div class="grid grid-cols-2 gap-2"><label>من سورة<select id="qFrom" class="${field}">${opts(1)}</select></label>
       <label>إلى سورة<select id="qTo" class="${field}">${opts(113)}</select></label>
       <label>عدد الأسئلة<select id="qNum" class="${field}"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></label>
-      <label>نوع الموضع<select id="qKind" class="${field}"><option value="mix">منوّع</option><option value="one">موضع مميز (مرة واحدة)</option><option value="two">موضعان</option><option value="many">ثلاثة مواضع فأكثر</option></select></label></div>
+      <label>نوع الموضع<select id="qKind" class="${field}"><option value="mix">موضعان فأكثر (منوّع)</option><option value="two">موضعان فقط</option><option value="many">ثلاثة مواضع فأكثر</option></select></label></div>
       <button type="button" id="qGo" class="${gold} mt-3">ابدأ</button><p id="qErr" class="x"></p></div>`;
     $('qGo').onclick = () => {
       who = $('qName').value.trim();
       const a = Math.min(+$('qFrom').value, +$('qTo').value), b = Math.max(+$('qFrom').value, +$('qTo').value);
-      const size = { mix: n => n > 0, one: n => n === 1, two: n => n === 2, many: n => n > 2 }[$('qKind').value];
+      const size = { mix: n => n > 1, two: n => n === 2, many: n => n > 2 }[$('qKind').value];
       const used = new Set(); list = []; i = 0; log = [];
       for (const q of mix(D.q.filter(q => size(q[1].length) && q[1].some(v => D.v[v][0] >= a && D.v[v][0] <= b)))) {
         if (q[1].some(v => used.has(v))) continue;
