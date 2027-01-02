@@ -1499,24 +1499,11 @@ function pubShell(content) {
         <!-- Desktop Navigation: قوائم كاملة ومنظمة بدون تداخل مع الشعار -->
         <nav class="hidden lg:flex items-center gap-1.5 xl:gap-2 shrink-0">
           ${(s.announcement_active !== false && s.announcement_title) ? `
-            <a href="#officialAnnouncementSection" class="btn btn-sm !rounded-xl text-xs font-bold bg-gradient-to-r from-rose-700 to-rose-600 text-white hover:opacity-90 flex items-center gap-1.5 shadow-sm">
-              <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
-              <span>تنويه هام</span>
-            </a>
           ` : ''}
           ${hasLive ? `
-            <a href="#liveSection" class="btn btn-sm !rounded-xl text-xs font-bold bg-rose-700 text-white hover:bg-rose-600 flex items-center gap-1 shadow-sm animate-pulse">
-              <span class="w-2 h-2 rounded-full bg-white"></span>
-              <span class="hidden sm:inline">البث</span> المباشر
-            </a>
           ` : ''}
-          <a href="#teamSection" class="btn btn-outline-light btn-sm !rounded-xl hidden 2xl:inline-flex text-xs">فريق الإدارة</a>
           <a href="#/mutashabihat" class="btn btn-outline-light btn-sm !rounded-xl text-xs">📖 المتشابهات</a>
           <a href="#/asila" class="btn btn-outline-light btn-sm !rounded-xl text-xs">❓ تجميع المواضع</a>
-          <a href="#/photos" class="btn btn-outline-light btn-sm !rounded-xl text-xs">📷 الصور</a>
-          <a href="#/videos" class="btn btn-outline-light btn-sm !rounded-xl text-xs">📹 الفيديوهات</a>
-          <a href="#prizesSection" class="btn btn-outline-light btn-sm !rounded-xl hidden xl:inline-flex text-xs">الجوائز</a>
-          <a href="#socialSection" class="btn btn-outline-light btn-sm !rounded-xl hidden 2xl:inline-flex text-xs">قنوات التواصل</a>
           <a href="#/examiner" class="btn btn-outline-gold btn-sm !rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm">
             <span>🕌</span>
             <span class="hidden sm:inline">بوابة المشايخ</span>
@@ -1529,10 +1516,6 @@ function pubShell(content) {
         <!-- Mobile & Tablet Quick Actions + Hamburger Button -->
         <div class="flex lg:hidden items-center gap-1.5 sm:gap-2 shrink-0">
           ${(s.announcement_active !== false && s.announcement_title) ? `
-            <a href="#officialAnnouncementSection" class="btn btn-sm !rounded-xl text-[11px] font-bold bg-rose-700 text-white !px-2.5 !py-1 flex items-center gap-1 shadow-sm">
-              <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
-              <span class="hidden sm:inline">تنويه</span> هام
-            </a>
           ` : ''}
           <a href="#/register" class="btn btn-gold btn-sm !rounded-xl !px-3 !py-1 text-xs font-bold shadow-sm">
             التسجيل
@@ -1591,17 +1574,9 @@ function pubShell(content) {
 
         <div class="p-3 space-y-1 text-sm font-medium">
           ${(s.announcement_active !== false && s.announcement_title) ? `
-            <a href="#officialAnnouncementSection" onclick="toggleMobileNav(false)" class="flex items-center gap-3 p-2.5 rounded-xl bg-rose-900/40 border border-rose-500/40 text-rose-200 hover:bg-rose-900/60 font-bold">
-              <span class="text-base">📢</span>
-              <span>بيان وتنويه هام من الإدارة</span>
-            </a>
           ` : ''}
 
           ${hasLive ? `
-            <a href="#liveSection" onclick="toggleMobileNav(false)" class="flex items-center gap-3 p-2.5 rounded-xl bg-rose-700/80 text-white font-bold animate-pulse">
-              <span class="w-2 h-2 rounded-full bg-white"></span>
-              <span>البث المباشر لفعاليات المسابقة</span>
-            </a>
           ` : ''}
 
           <a href="#/register" onclick="toggleMobileNav(false)" class="flex items-center gap-3 p-2.5 rounded-xl bg-gradient-to-r from-gold-600 to-gold-500 text-pine-950 font-bold shadow-md">
@@ -1619,32 +1594,12 @@ function pubShell(content) {
             <span>متابعة الطلب والنتيجة</span>
           </a>
 
-          <a href="#teamSection" onclick="toggleMobileNav(false)" class="flex items-center gap-3 p-2.5 rounded-xl text-cream-100 hover:bg-white/5">
-            <span class="text-base">👥</span>
-            <span>فريق الإدارة والمنسقين</span>
-          </a>
 
           <a href="#/mutashabihat" onclick="toggleMobileNav(false)" class="flex items-center gap-3 p-2.5 rounded-xl text-cream-100 hover:bg-white/5"><span>📖</span><span>متشابهات القرآن</span></a>
           <a href="#/asila" onclick="toggleMobileNav(false)" class="flex items-center gap-3 p-2.5 rounded-xl text-cream-100 hover:bg-white/5"><span>❓</span><span>تجميع المواضع</span></a>
-          <a href="#/photos" onclick="toggleMobileNav(false)" class="flex items-center gap-3 p-2.5 rounded-xl text-cream-100 hover:bg-white/5">
-            <span class="text-base">📷</span>
-            <span>معرض صور الفعاليات</span>
-          </a>
 
-          <a href="#/videos" onclick="toggleMobileNav(false)" class="flex items-center gap-3 p-2.5 rounded-xl text-cream-100 hover:bg-white/5">
-            <span class="text-base">📹</span>
-            <span>فيديوهات وتلاوات المسابقة</span>
-          </a>
 
-          <a href="#prizesSection" onclick="toggleMobileNav(false)" class="flex items-center gap-3 p-2.5 rounded-xl text-cream-100 hover:bg-white/5">
-            <span class="text-base">🏆</span>
-            <span>جوائز وتكريمات المسابقة</span>
-          </a>
 
-          <a href="#socialSection" onclick="toggleMobileNav(false)" class="flex items-center gap-3 p-2.5 rounded-xl text-cream-100 hover:bg-white/5">
-            <span class="text-base">📢</span>
-            <span>قنوات ومنصات التواصل</span>
-          </a>
         </div>
       </div>
 
@@ -7632,6 +7587,19 @@ document.addEventListener('change', async e => {
   try { seen = !!localStorage.getItem('tw_guide_seen'); } catch (e) {}
   if (!seen && ['', '#', '#/'].includes(location.hash)) setTimeout(open, 1200);
 })();
+</script>
+<style>
+header a.btn[href^="#/"]{position:relative;overflow:hidden;font-size:.85rem!important;font-weight:800!important;padding:9px 16px!important;border-radius:999px!important;border:1.5px solid #df9b1a!important;background:linear-gradient(180deg,#4d3612,#241a08)!important;color:#ffe7a8!important;box-shadow:inset 0 1px 0 rgba(255,231,168,.25),0 3px 8px rgba(0,0,0,.35)!important;transition:transform .2s,box-shadow .2s!important}
+header a.btn[href^="#/"]:hover,header a.btn[href^="#/"]:focus-visible{transform:translateY(-2px);box-shadow:0 0 0 3px rgba(240,184,50,.35),0 8px 16px rgba(0,0,0,.4)!important}
+header a.btn[href="#/register"],body[data-page="mutashabihat"] header a.btn[href="#/mutashabihat"],body[data-page="asila"] header a.btn[href="#/asila"],body[data-page="examiner"] header a.btn[href="#/examiner"],body[data-page="track"] header a.btn[href="#/track"],body[data-page="admin"] header a.btn[href="#/admin"]{background:linear-gradient(180deg,#ffd56a,#df9b1a)!important;color:#1a1205!important}
+header a.btn[href="#/register"]::after{content:"";position:absolute;top:0;bottom:0;width:30%;left:-40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.7),transparent);animation:twShine 3s infinite}
+header a.btn[href="#/track"]::before{content:"🔎";margin-left:4px}
+header a.btn[href="#/admin"]::before{content:"⚙️";margin-left:4px}
+@keyframes twShine{60%,100%{left:120%}}
+@media (prefers-reduced-motion:reduce){header a.btn::after{animation:none!important;display:none}}
+</style>
+<script>
+(() => { const set = () => { document.body.dataset.page = location.hash.replace('#/', '').split('/')[0]; }; window.addEventListener('hashchange', set); set(); })();
 </script>
 </body>
 </html>
